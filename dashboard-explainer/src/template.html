@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>How to read the Intranet Analytics dashboard: a guided walkthrough</title>
+<script type="application/json" class="ka-lib-manifest">["d3"]</script>
+<style>
+:root{--ink:#03274A;--med:#164C80;--light:#CAD8E5;--sand:#F7F5F3;--paper:#fffef8;--yellow:#FFD633;--news:#C2410C;--pages:#164C80;--ok:#417B5A;--muted:#55554F;--line:#CCCBC8;--serif:Garamond,"EB Garamond","Adobe Garamond Pro",Georgia,"Times New Roman",serif;--sans:"Segoe UI",Arial,Helvetica,sans-serif;--hand:"Segoe Print","Bradley Hand","Patrick Hand","Comic Sans MS","Chalkboard SE",cursive}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--sand);color:#161616;font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column}
+.top{background:var(--ink);color:#fff;padding:14px 22px 16px}
+.eyebrow{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--light)}
+h1{font-family:var(--serif);font-weight:400;font-size:1.9rem;line-height:1.1;margin:.18em 0 .15em}
+.lede{margin:0;color:#dce6f0;font-size:.9rem;max-width:780px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;position:sticky;top:0;z-index:6}
+.prog{display:flex;align-items:center;gap:10px;font:700 .95rem var(--hand);color:var(--ink)}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots button{width:18px;height:8px;border-radius:4px;background:#e4e2de;border:0;padding:0;cursor:pointer}
+.dots button.on{background:var(--ink)}.dots button.cur{background:var(--yellow);box-shadow:0 0 0 1px var(--ink) inset}
+.dots button:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.btns{display:flex;gap:6px}
+.btn{font:600 .85rem var(--sans);border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:3px solid var(--yellow);outline-offset:1px}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary.locked{background:#8a96a3;border-color:#8a96a3}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;min-height:0}
+.stage{position:relative;background:var(--paper);border-right:1px solid var(--line);min-height:420px}
+#board{display:block;width:100%;height:100%;min-height:420px}
+.card{padding:18px 20px 22px;background:#fff;overflow:auto}
+.card .step{font:700 .78rem var(--hand);color:var(--med);letter-spacing:.04em}
+.card h2:focus{outline:none}.card h2{font-family:var(--serif);font-weight:400;font-size:1.55rem;line-height:1.15;margin:.15em 0 .5em;color:var(--ink)}
+.card h3{font:700 .72rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:1.1em 0 .3em}
+.card p,.card li{font-size:.92rem;line-height:1.5;margin:.2em 0}
+.card ul{padding-left:1.1em;margin:.2em 0}
+.says{background:#fff8d6;border-left:4px solid var(--yellow);padding:8px 12px;border-radius:0 6px 6px 0}
+.check{margin-top:14px;border:1px dashed var(--med);border-radius:8px;padding:10px 12px}
+.check legend{font:700 .9rem var(--hand);color:var(--ink);padding:0 4px}
+.check label{display:flex;gap:8px;align-items:flex-start;font-size:.9rem;margin:6px 0;cursor:pointer}
+.check .fb{font-size:.88rem;margin-top:6px;min-height:1.2em}
+.check .fb.ok{color:var(--ok)}.check .fb.no{color:#9a3412}
+.keys{font-size:.75rem;color:var(--muted);margin-top:16px}
+kbd{font:600 .72rem var(--sans);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fafafa}
+svg text{font-family:var(--hand)}
+.ink{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.panel{transition:opacity .5s}
+.panel.dim{opacity:.22}
+.lbl{fill:var(--ink);font-size:15px;font-weight:700}
+.small{fill:#3c4752;font-size:12px}
+.big{fill:var(--ink);font-size:30px;font-weight:700}
+.note{fill:#9a3412;font-size:15px;font-weight:700}
+.fallback{padding:24px;font-size:.95rem}
+@media (max-width:900px){main{grid-template-columns:1fr}.stage{border-right:0;border-bottom:1px solid var(--line);min-height:0}#board{min-height:0;height:auto;aspect-ratio:1000/670}.card{overflow:visible}h1{font-size:1.45rem}}
+@media (prefers-reduced-motion:reduce){.panel{transition:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style></head>
+<body>
+<header class="top">
+<div class="eyebrow">Dashboard explainer</div>
+<h1>How to read the Intranet Analytics dashboard</h1>
+<p class="lede">A guided, nine-step tour of the Contoso intranet analytics dashboard: what each chart shows, how to read it, and what the numbers say about seven months of readership.</p>
+</header>
+<nav class="bar" aria-label="Walkthrough controls">
+<div class="prog"><span id="count" aria-live="off">Step 1 of 9</span><div class="dots" id="dots" role="group" aria-label="Go to step"></div></div>
+<div class="btns"><button class="btn" id="back" type="button">&larr; Back</button><button class="btn primary" id="next" type="button">Next &rarr;</button></div>
+</nav>
+<main>
+<div class="stage"><svg id="board" viewBox="0 0 1000 670" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="boardDesc"><desc id="boardDesc">Hand-drawn sketch of the dashboard.</desc></svg></div>
+<section class="card" id="card" aria-live="polite" aria-atomic="true"></section>
+</main>
+<script type="application/json" id="explainer-data">__DATA__</script>
+<script>
+(function(){
+'use strict';
+var DATA=JSON.parse(document.getElementById('explainer-data').textContent);
+var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var t0=Date.now(),started=false;
+function fmt(n){return Math.round(n).toLocaleString('en-US');}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---------- seeded randomness so the sketch looks the same every visit ---------- */
+var seed=7;function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+function j(a){return (rnd()-.5)*2*a;}
+
+/* ---------- hand-drawn primitives (sketchy paths built for D3, no extra library) ---------- */
+function sLine(x1,y1,x2,y2,a){a=a==null?1.6:a;var dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy)||1,bow=Math.min(len*.012,3);
+  var mx=(x1+x2)/2+(-dy/len)*j(bow)+j(a),my=(y1+y2)/2+(dx/len)*j(bow)+j(a);
+  return 'M'+(x1+j(a))+','+(y1+j(a))+' Q'+mx+','+my+' '+(x2+j(a))+','+(y2+j(a));}
+function sRect(x,y,w,h,a){var o=3;return sLine(x-o*rnd(),y,x+w+o*rnd(),y,a)+sLine(x+w,y-o*rnd(),x+w,y+h+o*rnd(),a)+sLine(x+w+o*rnd(),y+h,x-o*rnd(),y+h,a)+sLine(x,y+h+o*rnd(),x,y-o*rnd(),a);}
+function sEllipse(cx,cy,rx,ry){var pts=[],n=22,start=rnd()*Math.PI*2,over=0.35+rnd()*.25;
+  for(var i=0;i<=n;i++){var t=start+(Math.PI*2+over)*i/n,k=1+j(.06)+(i/n)*.08;pts.push([cx+Math.cos(t)*rx*k,cy+Math.sin(t)*ry*k]);}
+  return d3.line().curve(d3.curveCatmullRom.alpha(.5))(pts);}
+function sPoly(pts,a){a=a==null?1.2:a;return d3.line().curve(d3.curveCatmullRom.alpha(.5))(pts.map(function(p){return[p[0]+j(a),p[1]+j(a)];}));}
+function sArrow(x1,y1,x2,y2,bend){bend=bend==null?.25:bend;var dx=x2-x1,dy=y2-y1,cx=(x1+x2)/2-dy*bend,cy=(y1+y2)/2+dx*bend;
+  var ang=Math.atan2(y2-cy,x2-cx),h=13;
+  return 'M'+x1+','+y1+' Q'+cx+','+cy+' '+x2+','+y2+
+   ' M'+(x2-h*Math.cos(ang-.45)+j(1))+','+(y2-h*Math.sin(ang-.45)+j(1))+' L'+x2+','+y2+' L'+(x2-h*Math.cos(ang+.45)+j(1))+','+(y2-h*Math.sin(ang+.45)+j(1));}
+function hachure(x,y,w,h,gap){var d='';for(var c=-h;c<w;c+=gap){var xa=x+Math.max(c,0),ya=y+h-Math.max(0,-c),xb=x+Math.min(c+h,w),yb=y+h-(Math.min(c+h,w)-c);if(xb>xa)d+=sLine(xa,ya,xb,yb,.7);}return d;}
+function ink(g,d,color,width,cls){return g.append('path').attr('class','ink'+(cls?' '+cls:'')).attr('d',d).attr('stroke',color||'#03274A').attr('stroke-width',width||2);}
+/* draw-on animation: every path traces itself in with stroke-dashoffset */
+function drawOn(sel,delay,dur){sel.each(function(){var p=this,L=0;try{L=p.getTotalLength();}catch(e){}
+  if(!L||RM){d3.select(p).attr('stroke-dasharray',null).attr('stroke-dashoffset',null).style('opacity',1);return;}
+  d3.select(p).interrupt().attr('stroke-dasharray',L+' '+L).attr('stroke-dashoffset',L).style('opacity',1)
+   .transition().delay(delay||0).duration(dur||700).ease(d3.easeCubicInOut).attr('stroke-dashoffset',0)
+   .on('end',function(){d3.select(this).attr('stroke-dasharray',null);});});return sel;}
+function fadeIn(sel,delay,dur){if(RM){sel.style('opacity',1);return sel;}sel.style('opacity',0).transition().delay(delay||0).duration(dur||400).style('opacity',1);return sel;}
+
+/* ---------- layout of the sketched dashboard (viewBox 1000 x 640) ---------- */
+var R={head:[16,42,968,52],kpi:[16,108,968,104],trend:[16,226,600,262],top:[632,226,352,262],share:[16,502,968,152]};
+var svg,world,base,notes,panels={};
+var K=DATA.kpi,W=DATA.weeks.map(function(w){return{d:new Date(w[0]+'T00:00:00Z'),news:w[1],pages:w[2],created:w[3]};});
+var x,y;
+
+function build(){
+  svg=d3.select('#board');world=svg.append('g').attr('id','world');base=world.append('g');notes=world.append('g').attr('id','notes');
+  ['head','kpi','trend','top','share'].forEach(function(k){panels[k]=base.append('g').attr('class','panel').attr('data-panel',k);});
+  var r;
+  /* header strip with four tabs */
+  r=R.head;var g=panels.head;
+  ink(g,sRect(r[0],r[1],r[2],r[3]),'#03274A',1.6,'frame');
+  g.append('text').attr('class','lbl').attr('x',r[0]+16).attr('y',r[1]+33).style('font-size','20px').text('Intranet Analytics');
+  ['Overview','Last 7 days','All time','Activity & creation'].forEach(function(t,i){var tx=r[0]+300+i*165;
+    ink(g,sRect(tx,r[1]+12,150,28,1),i===0?'#03274A':'#8a96a3',i===0?2:1.2,'frame tab');
+    g.append('text').attr('class','small').attr('x',tx+75).attr('y',r[1]+31).attr('text-anchor','middle').style('font-size','13px').text(t);});
+  /* KPI tiles */
+  r=R.kpi;g=panels.kpi;var kp=[['Content views · 7 days',K.views7],['Unique users · 7 days',K.users7],['Content views · all time',K.viewsAll],['Content items',K.items]];
+  kp.forEach(function(k,i){var tw=(r[2]-36)/4,tx=r[0]+i*(tw+12);
+    ink(g,sRect(tx,r[1],tw,r[3]),'#03274A',1.6,'frame');
+    g.append('text').attr('class','small').attr('x',tx+14).attr('y',r[1]+26).text(k[0]);
+    g.append('text').attr('class','big kpi').attr('id','kpi'+i).attr('data-v',k[1]).attr('x',tx+14).attr('y',r[1]+70).text(fmt(k[1]));});
+  /* weekly trend */
+  r=R.trend;g=panels.trend;ink(g,sRect(r[0],r[1],r[2],r[3]),'#03274A',1.6,'frame');
+  g.append('text').attr('class','lbl').attr('x',r[0]+14).attr('y',r[1]+24).text('Views per week · news and pages');
+  x=d3.scaleUtc().domain(d3.extent(W,function(d){return d.d;})).range([r[0]+56,r[0]+r[2]-20]);
+  y=d3.scaleLinear().domain([0,20000]).range([r[1]+r[3]-36,r[1]+44]);
+  var ax=g.append('g').attr('class','axes');
+  ink(ax,sLine(x.range()[0],y(0),x.range()[1],y(0)),'#55554F',1.4,'axis');
+  ink(ax,sLine(x.range()[0],y(0),x.range()[0],y(20000)),'#55554F',1.4,'axis');
+  [5000,10000,15000,20000].forEach(function(v){ax.append('text').attr('class','small').attr('x',x.range()[0]-8).attr('y',y(v)+4).attr('text-anchor','end').text(v/1000+'k');
+    ink(ax,sLine(x.range()[0],y(v),x.range()[1],y(v),.6),'#e4e2de',1,'grid');});
+  x.ticks(d3.utcMonth.every(1)).forEach(function(t){ax.append('text').attr('class','small').attr('x',x(t)).attr('y',y(0)+18).attr('text-anchor','middle').text(d3.utcFormat('%b')(t));});
+  g.append('path').attr('id','line-pages').attr('class','ink series').attr('stroke','var(--pages)').attr('stroke-width',2.6)
+    .attr('d',sPoly(W.map(function(d){return[x(d.d),y(d.pages)];}),1));
+  g.append('path').attr('id','line-news').attr('class','ink series').attr('stroke','var(--news)').attr('stroke-width',2.6)
+    .attr('d',sPoly(W.map(function(d){return[x(d.d),y(d.news)];}),1));
+  var lg=g.append('g').attr('class','legend');
+  [['Pages','var(--pages)'],['News','var(--news)']].forEach(function(l,i){var lx=r[0]+r[2]-170+i*80,ly=r[1]+20;
+    ink(lg,sLine(lx,ly,lx+24,ly,.8),l[1],3);lg.append('text').attr('class','small').attr('x',lx+30).attr('y',ly+4).text(l[0]);});
+  /* created-content ticks (revealed on the activity step) */
+  var cg=g.append('g').attr('id','created').style('opacity',0);
+  W.forEach(function(d){for(var i=0;i<d.created;i++){ink(cg,sLine(x(d.d)-5,y(0)-6-i*7,x(d.d)+5,y(0)-6-i*7,.6),'var(--ok)',2.2,'tick');}});
+  /* top content bars */
+  r=R.top;g=panels.top;ink(g,sRect(r[0],r[1],r[2],r[3]),'#03274A',1.6,'frame');
+  g.append('text').attr('class','lbl').attr('x',r[0]+14).attr('y',r[1]+24).text('Most viewed · last 7 days');
+  var bx=d3.scaleLinear().domain([0,900]).range([0,r[2]-90]);
+  DATA.top.forEach(function(t,i){var by=r[1]+46+i*35,bw=bx(t.v);
+    g.append('text').attr('class','small').attr('x',r[0]+14).attr('y',by+10).text((i+1)+'. '+t.t);
+    var bg=g.append('g').attr('class','barg');
+    ink(bg,hachure(r[0]+14,by+15,bw,13,6),'var(--pages)',1.1,'hach');
+    ink(bg,sRect(r[0]+14,by+15,bw,13,.9),'var(--ink)',1.6,'barline');
+    g.append('text').attr('class','small').attr('x',r[0]+20+bw+4).attr('y',by+26).style('font-weight','700').text(fmt(t.v));});
+  /* news vs pages share (all time) */
+  r=R.share;g=panels.share;ink(g,sRect(r[0],r[1],r[2],r[3]),'#03274A',1.6,'frame');
+  g.append('text').attr('class','lbl').attr('x',r[0]+14).attr('y',r[1]+24).text('Share of all-time views · news vs pages');
+  var S=DATA.share,tot=S.news+S.pages,sw=r[2]-60,nx=r[0]+30,ny=r[1]+50,nw=sw*S.news/tot;
+  var sg=g.append('g').attr('id','sharebar');
+  ink(sg,hachure(nx,ny,nw,44,7),'var(--news)',1.2,'hach');
+  ink(sg,hachure(nx+nw,ny,sw-nw,44,11),'var(--pages)',1.2,'hach');
+  ink(sg,sRect(nx,ny,sw,44),'var(--ink)',2,'barline');
+  ink(sg,sLine(nx+nw,ny-6,nx+nw,ny+50),'var(--ink)',2,'barline');
+  g.append('text').attr('class','lbl').attr('x',nx+8).attr('y',ny+72).style('fill','var(--news)').text('News '+Math.round(S.news/tot*100)+'% · '+S.newsN+' posts');
+  g.append('text').attr('class','lbl').attr('x',nx+sw-8).attr('y',ny+72).attr('text-anchor','end').style('fill','var(--pages)').text('Pages '+Math.round(S.pages/tot*100)+'% · '+S.pagesN+' pages');
+}
+
+/* ---------- camera: zoom the sketch to the part being explained ---------- */
+function camera(rect,pad){var bw=1000,bh=670;var k=1,tx=0,ty=0;
+  if(rect){pad=pad||24;k=Math.min(bw/(rect[2]+pad*2),bh/(rect[3]+pad*2),2.4);tx=bw/2-(rect[0]+rect[2]/2)*k;ty=bh/2-(rect[1]+rect[3]/2)*k;}
+  var tr='translate('+tx+','+ty+') scale('+k+')';
+  if(RM)world.attr('transform',tr);else world.transition().duration(900).ease(d3.easeCubicInOut).attr('transform',tr);}
+function focus(keys){Object.keys(panels).forEach(function(k){panels[k].classed('dim',keys&&keys.indexOf(k)<0);});}
+function clearNotes(){if(!notes)return;notes.selectAll('*').interrupt().remove();}
+function note(xp,yp,text,anchor,size){return fadeIn(notes.append('text').attr('class','note').attr('x',xp).attr('y',yp).attr('text-anchor',anchor||'start').style('font-size',(size||15)+'px').text(text),RM?0:600,400);}
+function kbox(i){var n=document.getElementById('kpi'+i),t=n.textContent;n.textContent=fmt(+n.getAttribute('data-v'));var b=n.getBBox();n.textContent=t;return b;}
+function countUp(sel,delay){sel.each(function(){var n=d3.select(this),v=+n.attr('data-v');if(RM){n.text(fmt(v));return;}
+  n.text('0').transition().delay(delay||0).duration(1100).ease(d3.easeCubicOut).tween('text',function(){var i=d3.interpolateNumber(0,v);return function(t){n.text(fmt(i(t)));};});});}
+
+/* ---------- the nine steps ---------- */
+var tot=DATA.share.news+DATA.share.pages,peak=W.reduce(function(a,b){return(b.news+b.pages)>(a.news+a.pages)?b:a;}),busiest=W.reduce(function(a,b){return b.created>a.created?b:a;});
+var first=W[0],last=W[W.length-1],dfmt=function(d){return d.getUTCDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()];};
+var newsAvg=DATA.share.news/DATA.share.newsN,pagesAvg=DATA.share.pages/DATA.share.pagesN;
+var STEPS=[
+{t:'Meet the dashboard',
+ what:'Five areas on one page: tabs across the top, four headline numbers, a weekly trend, this week\'s most-viewed content and the split between news and pages.',
+ how:'Read it top to bottom. The numbers say how big, the trend says which direction, and the lists say what is driving it.',
+ says:'The data covers 33 weekly exports, from '+dfmt(first.d)+' to '+dfmt(last.d)+' 2026.',
+ run:function(){camera(null);focus(null);drawOn(base.selectAll('path.frame'),0,650);drawOn(base.selectAll('path.axis,path.grid'),500,500);drawOn(base.selectAll('path.series'),900,1300);drawOn(base.selectAll('path.barline,path.hach'),1100,700);fadeIn(base.selectAll('text'),300,700);
+   var r=R.head;drawOn(ink(notes,sEllipse(r[0]+630,r[1]+26,345,22),'#9a3412',2.2),1500,700);drawOn(ink(notes,sArrow(r[0]+250,r[1]-18,r[0]+296,r[1]+14,.25),'#9a3412',2.2),2000,400);note(r[0]+240,r[1]-14,'start with the tabs: four views, one source','end');}},
+{t:'The headline numbers',
+ what:'Four tiles with the totals for the latest export: views in the last seven days, unique users in the last seven days, all-time views and the number of content items.',
+ how:'Compare the first tile with the third: one week is about 1.2% of all the views the intranet has ever had. The homepage is left out of these tiles on purpose.',
+ says:fmt(K.views7)+' content views this week across '+K.items+' items. The homepage had another '+fmt(K.home7)+' views, reported separately so it does not swamp everything else.',
+ run:function(){var r=R.kpi;camera([r[0],r[1],r[2],r[3]+70]);focus(['kpi']);countUp(base.selectAll('text.kpi'),300);
+   var tw=(r[2]-36)/4,bb=kbox(0);drawOn(ink(notes,sEllipse(bb.x+bb.width/2,bb.y+bb.height/2,bb.width/2+22,bb.height/2+12),'#9a3412',2.6),1300,700);
+   drawOn(ink(notes,sArrow(r[0]+tw*.75,r[1]+r[3]+48,r[0]+tw*.62,r[1]+r[3]-8,.2),'#9a3412',2.2),1800,500);
+   note(r[0]+tw*.78,r[1]+r[3]+56,'homepage not included: '+fmt(K.home7)+' views counted on their own');}},
+{t:'The unique-users trap',
+ what:'The second tile says '+fmt(K.users7)+' unique users in seven days.',
+ how:'This number is added up page by page. Someone who reads five pages is counted five times, so it is not the number of different people.',
+ says:'Treat it as "reader visits to pages". To count people, you need a site-level unique visitors figure.',
+ check:{q:'Does '+fmt(K.users7)+' mean that many different people visited this week?',opts:[['Yes, each person is counted once',false],['No, a person who opened several pages is counted once per page',true]],ok:'Right. It is summed per page, so the same person can appear many times.',no:'Not quite. The figure is summed per page, so one reader can be counted several times.'},
+ run:function(){var r=R.kpi,tw=(r[2]-36)/4,cx=r[0]+tw+12+tw/2;camera([r[0]+tw*.6,r[1]-10,tw*2,r[3]+90]);focus(['kpi']);
+   var bb=kbox(1);drawOn(ink(notes,sEllipse(bb.x+bb.width/2,bb.y+bb.height/2,bb.width/2+22,bb.height/2+12),'#9a3412',2.6),500,700);
+   drawOn(ink(notes,sLine(cx-tw*.38,r[1]+r[3]+22,cx+tw*.38,r[1]+r[3]+20,1)+sLine(cx-tw*.36,r[1]+r[3]+28,cx+tw*.34,r[1]+r[3]+27,1),'#9a3412',2),1100,500);
+   note(cx,r[1]+r[3]+48,'summed per page, not distinct people','middle',14);}},
+{t:'Reading the weekly trend',
+ what:'Each line is one content type. Every point is one weekly export: blue for pages, orange for news.',
+ how:'Look at the shape before the numbers. The vertical axis starts at zero, so the gap between the lines is real, not exaggerated.',
+ says:'Readership peaked in the week to '+dfmt(peak.d)+' with '+fmt(peak.news+peak.pages)+' views, then settled back to about '+fmt(last.news+last.pages)+' a week.',
+ run:function(){var r=R.trend;camera(r);focus(['trend']);drawOn(panels.trend.selectAll('path.series'),300,1500);
+   var px=x(peak.d),py=y(peak.pages);drawOn(ink(notes,sEllipse(px,py,22,16),'#9a3412',2.6),1700,600);
+   drawOn(ink(notes,sArrow(px-70,y(19300),px-24,py-2,.3),'#9a3412',2.2),2100,500);note(px-76,y(19300)+4,'peak week: '+fmt(peak.news+peak.pages)+' views','end');}},
+{t:'News is climbing',
+ what:'Follow the orange line on its own.',
+ how:'Compare the first point with the last. A line that ends much higher than it starts shows a real shift, even when single weeks wobble.',
+ says:'News views grew from '+fmt(first.news)+' to '+fmt(last.news)+' a week, about '+(last.news/first.news).toFixed(1)+' times as many, while pages stayed roughly flat.',
+ run:function(){var r=R.trend;camera(r);focus(['trend']);d3.select('#line-pages').transition().duration(RM?0:400).style('opacity',.25);drawOn(d3.select('#line-news'),200,1500);
+   var x1=x(first.d),y1=y(first.news),x2=x(last.d),y2=y(last.news);
+   drawOn(ink(notes,sEllipse(x1,y1,14,12)+sEllipse(x2,y2,14,12),'#9a3412',2.4),1600,600);
+   drawOn(ink(notes,sArrow(x1+20,y1-14,x2-20,y2-14,-.12),'#9a3412',2.2,'dash').attr('stroke-dasharray',RM?'6 6':null),2000,800);
+   note((x1+x2)/2,Math.min(y1,y2)-44,'about '+(last.news/first.news).toFixed(1)+'× more news views','middle');}},
+{t:'When new content lands',
+ what:'The green dashes along the bottom show news posts created in each week, from the Activity & creation tab.',
+ how:'Line the dashes up with the orange line above them. Busy publishing weeks are where you look first for a jump in news views.',
+ says:'The busiest week was '+dfmt(busiest.d)+', with '+busiest.created+' new posts, and news views jumped to '+fmt(busiest.news)+' that week.',
+ run:function(){var r=R.trend;camera(r);focus(['trend']);d3.select('#line-pages').style('opacity',.25);d3.select('#line-news').style('opacity',1);
+   var cg=d3.select('#created').style('opacity',1);drawOn(cg.selectAll('path'),200,300);
+   var bx=x(busiest.d);drawOn(ink(notes,sEllipse(bx,y(0)-26,16,30),'var(--ok)',2.6),1200,600);
+   drawOn(ink(notes,sEllipse(bx,y(busiest.news),12,10),'#9a3412',2.4),1700,400);drawOn(ink(notes,sArrow(bx-8,y(9300)+8,bx-4,y(busiest.news)-14,.2),'#9a3412',2.2),2000,400);note(bx-10,y(9300),busiest.created+' new posts, and news views jump','middle');}},
+{t:'What people read this week',
+ what:'The six most-viewed items in the latest seven-day export, longest bar first.',
+ how:'Bars share one scale, so compare their lengths. Check the type too: every item on this list is a page, not a news post.',
+ says:'Practical, evergreen pages lead: "'+DATA.top[0].t+'" ('+fmt(DATA.top[0].v)+' views), then "'+DATA.top[1].t+'" and "'+DATA.top[2].t+'".',
+ run:function(){var r=R.top;camera(r);focus(['top']);d3.select('#created').style('opacity',0);d3.selectAll('#line-pages,#line-news').style('opacity',1);
+   drawOn(panels.top.selectAll('path.barline'),200,600);drawOn(panels.top.selectAll('path.hach'),500,900);
+   var by=r[1]+46;drawOn(ink(notes,sLine(r[0]+14,by+34,r[0]+250,by+33,1.4),'#9a3412',3),1500,500);
+   note(r[0]+r[2]-12,r[1]+r[3]-14,'all six are pages','end');}},
+{t:'News vs pages, all time',
+ what:'One bar split by content type, using every view since the intranet started.',
+ how:'Read the split, then divide by the number of items. That tells you how hard each piece of content works.',
+ says:'Pages earn '+Math.round(DATA.share.pages/tot*100)+'% of all views from just '+DATA.share.pagesN+' items, about '+fmt(pagesAvg)+' views each. The '+DATA.share.newsN+' news posts average about '+fmt(newsAvg)+'.',
+ run:function(){var r=R.share;camera(r);focus(['share']);drawOn(panels.share.selectAll('path.barline'),200,700);drawOn(panels.share.selectAll('path.hach'),600,900);
+   var nx=r[0]+30,sw=r[2]-60,nw=sw*DATA.share.news/tot;
+   drawOn(ink(notes,sArrow(nx+nw+(sw-nw)/2,r[1]+r[3]+34-6,nx+nw+(sw-nw)/2,r[1]+100,.2),'#9a3412',2.2),1600,500);
+   drawOn(ink(notes,sEllipse(nx+nw,r[1]+72,26,34),'#9a3412',2.4),1300,500);
+   note(nx+nw+(sw-nw)/2,r[1]+r[3]+48-6,'≈'+(pagesAvg/newsAvg).toFixed(0)+'× the views per item for pages','middle');}},
+{t:'What the data says',
+ what:'Three things to take from this dashboard.',
+ how:'Use the trend for direction, the lists for causes and the tiles for scale. Check how a number is counted before you quote it.',
+ says:'<ul><li>News is growing fast; publishing more posts lines up with more news views.</li><li>Evergreen pages still carry most readership, so keep them current.</li><li>Unique users are summed per page; report them as page visits.</li></ul>',
+ html:true,
+ run:function(){camera(null);focus(null);d3.select('#created').style('opacity',1);d3.selectAll('#line-pages,#line-news').style('opacity',1);
+   var tw=(R.kpi[2]-36)/4,marks=[[R.trend[0]+310,R.trend[1]+18],[R.top[0]+R.top[2]-30,R.top[1]+36],[R.kpi[0]+2*tw+12-30,R.kpi[1]+30]];
+   marks.forEach(function(m,i){drawOn(ink(notes,'M'+(m[0]-12)+','+m[1]+' L'+(m[0]-3)+','+(m[1]+10)+' L'+(m[0]+16)+','+(m[1]-14),'var(--ok)',4),400+i*450,400);});}}
+];
+
+/* ---------- walkthrough controls ---------- */
+var cur=0,answered={};
+var nextB=document.getElementById('next'),backB=document.getElementById('back'),card=document.getElementById('card'),dots=document.getElementById('dots'),count=document.getElementById('count');
+STEPS.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Step '+(i+1)+': '+s.t);b.addEventListener('click',function(){go(i);});dots.appendChild(b);});
+function locked(){var s=STEPS[cur];return !!(s.check&&!answered[cur]);}
+function renderCard(){var s=STEPS[cur],h='<div class="step">Step '+(cur+1)+' of '+STEPS.length+'</div><h2 id="cardTitle" tabindex="-1">'+esc(s.t)+'</h2>'+
+  '<h3>What you are looking at</h3><p>'+esc(s.what)+'</p><h3>How to read it</h3><p>'+esc(s.how)+'</p><h3>What the data says</h3><div class="says">'+(s.html?s.says:'<p>'+esc(s.says)+'</p>')+'</div>';
+  if(s.check){h+='<fieldset class="check"><legend>Quick check</legend>';s.check.opts.forEach(function(o,i){h+='<label><input type="radio" name="q'+cur+'" value="'+i+'"'+(answered[cur]===i?' checked':'')+'> <span>'+esc(o[0])+'</span></label>';});
+    h+='<div class="fb" id="fb" aria-live="polite"></div></fieldset>';}
+  if(cur===0)h+='<p class="keys">Use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> or the buttons to move between steps.</p>';
+  card.innerHTML=h;
+  if(s.check){var fb=document.getElementById('fb');function show(i){var ok=s.check.opts[i][1];fb.className='fb '+(ok?'ok':'no');fb.textContent=ok?s.check.ok:s.check.no;}
+    if(answered[cur]!=null)show(answered[cur]);
+    card.querySelectorAll('input[type=radio]').forEach(function(inp){inp.addEventListener('change',function(){var i=+inp.value;show(i);if(s.check.opts[i][1]){answered[cur]=i;}updateBar();});});}}
+function updateBar(){count.textContent='Step '+(cur+1)+' of '+STEPS.length;backB.disabled=cur===0;
+  nextB.textContent=cur===STEPS.length-1?'Start again ↺':'Next →';nextB.classList.toggle('locked',locked());nextB.setAttribute('aria-disabled',String(locked()));
+  nextB.title=locked()?'Answer the quick check to continue':'';
+  Array.prototype.forEach.call(dots.children,function(b,i){b.className=(i<cur?'on':'')+(i===cur?' cur':'');b.setAttribute('aria-current',i===cur?'step':'false');b.disabled=i>cur+1||(i>cur&&locked())||Object.keys(STEPS).some(function(k){return +k<i&&+k>=cur&&STEPS[k].check&&!answered[k];});});}
+function go(i,fromKey){if(i<0||i>=STEPS.length)return;if(i>cur&&STEPS.slice(cur,i).some(function(s,k){return s.check&&!answered[cur+k];}))return;
+  cur=i;clearNotes();renderCard();updateBar();var bd=document.getElementById('boardDesc');if(bd)bd.textContent='Step '+(cur+1)+': '+STEPS[cur].t+'. '+STEPS[cur].says.replace(/<[^>]+>/g,' ');
+  STEPS[cur].run();if(fromKey!=='init'){var t=document.getElementById('cardTitle');if(t)t.focus({preventScroll:true});}document.body.setAttribute('data-step',String(cur));}
+nextB.addEventListener('click',function(){if(locked()){var f=card.querySelector('input');if(f)f.focus();return;}go(cur===STEPS.length-1?0:cur+1);});
+backB.addEventListener('click',function(){go(cur-1);});
+document.addEventListener('keydown',function(e){if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();if(!locked())go(cur+1);}else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1);}});
+
+function start(){if(started)return;started=true;build();go(0,'init');}
+function fallback(){if(started)return;started=true;var st=document.querySelector('.stage');st.innerHTML='<div class="fallback"><p><strong>The chart sketch could not load on this page.</strong> The step-by-step explanation still works: use Next and Back.</p></div>';
+  STEPS.forEach(function(s){s.run=function(){};});go(0,'init');}
+function boot(){if(window.d3&&d3.select&&d3.line){try{start();}catch(e){console.error(e);}}else if(Date.now()-t0<__WAIT__){setTimeout(boot,50);}else fallback();}
+window.__explainer={go:function(i){go(i);},steps:STEPS.length,answer:function(i){answered[i]=1;updateBar();}};
+__LOADER__
+})();
+</script>
+</body></html>

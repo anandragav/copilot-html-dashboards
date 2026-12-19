@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en" data-map-style="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People Skills Globe</title>
+<link rel="icon" href="data:,">
+<script type="application/json" class="ka-lib-manifest">["d3"]</script>
+<style>
+:root, html[data-map-style="night"]{
+  --bg:#070d14; --panel:#0d1722f0; --panel-solid:#0d1722; --panel-soft:#101d2b;
+  --text:#f1f5f9; --muted:#94a3b8; --accent:#5eead4; --accent-ink:#042f2e;
+  --you:#f5d37a; --ocean:#153c4c; --land:#5c5346; --land-lit:#d4be8e;
+  --border-land:#342d26; --stroke:#1f3042; --chip:#12202e; --chip-hover:#182a3b;
+  --sphere:#0b2330; --graticule:rgba(148,187,210,.16); --atmosphere:rgba(94,234,212,.22);
+  --shadow:0 18px 42px rgba(0,0,0,.46);
+  --night-shade:rgba(5,12,22,.56);
+}
+html[data-map-style="day"]{
+  --bg:#e5eef6; --panel:#fffffff4; --panel-solid:#ffffff; --panel-soft:#f3f7fb;
+  --text:#16202a; --muted:#526171; --accent:#0f766e; --accent-ink:#ffffff;
+  --you:#b45309; --ocean:#9ec7e2; --land:#dfe8dc; --land-lit:#eef4ea;
+  --border-land:#849c88; --stroke:#c6d5e3; --chip:#eef4f9; --chip-hover:#e2edf6;
+  --sphere:#8ebbd8; --graticule:rgba(40,75,105,.18); --atmosphere:rgba(255,255,255,.45);
+  --shadow:0 16px 36px rgba(15,35,55,.16);
+  --night-shade:rgba(10,24,42,.26);
+}
+html[data-map-style="blueprint"]{
+  --bg:#051124; --panel:#091a33f2; --panel-solid:#091a33; --panel-soft:#0d2140;
+  --text:#e8f4ff; --muted:#8cb1cf; --accent:#5ee1ff; --accent-ink:#031c2e;
+  --you:#ffd166; --ocean:#061a36; --land:#0c2d57; --land-lit:#13427a;
+  --border-land:#3c82b8; --stroke:#1b3e66; --chip:#0f2848; --chip-hover:#16365e;
+  --sphere:#04142b; --graticule:rgba(94,225,255,.22); --atmosphere:rgba(80,200,255,.35);
+  --shadow:0 18px 42px rgba(0,8,20,.5);
+  --night-shade:rgba(2,8,20,.48);
+}
+html[data-map-style="minimal"]{
+  --bg:#efeeea; --panel:#fffffff7; --panel-solid:#ffffff; --panel-soft:#f7f6f3;
+  --text:#1f1f1d; --muted:#63625d; --accent:#272725; --accent-ink:#ffffff;
+  --you:#8c5a18; --ocean:#dcdad3; --land:#f5f4f0; --land-lit:#ffffff;
+  --border-land:#b3b0a7; --stroke:#d5d3cb; --chip:#f1f0ec; --chip-hover:#e6e4de;
+  --sphere:#cfcdc5; --graticule:rgba(60,60,55,.14); --atmosphere:rgba(0,0,0,.06);
+  --shadow:0 14px 34px rgba(0,0,0,.12);
+  --night-shade:rgba(20,20,20,.22);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
+  font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;
+  transition:background .35s ease,color .35s ease}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{max-width:1600px;margin:0 auto;padding:16px 24px 20px;display:flex;flex-direction:column;gap:14px}
+
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.eyebrow{font-size:11px;letter-spacing:.16em;font-weight:700;text-transform:uppercase;color:var(--accent)}
+h1{margin:2px 0 0;font:700 26px/1.15 "Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+.sub{margin:3px 0 0;color:var(--muted);font-size:13px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--stroke);background:var(--chip);color:var(--text);border-radius:999px;
+  padding:7px 14px;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .2s,background .2s}
+.btn:hover{border-color:var(--accent);background:var(--chip-hover)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.06)}
+
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:16px;align-items:start}
+
+.map-panel{position:relative;height:max(560px, calc(100vh - 116px));border-radius:18px;
+  border:1px solid var(--stroke);overflow:hidden;
+  background:radial-gradient(ellipse at 50% 45%, color-mix(in srgb,var(--ocean) 40%, var(--bg)), var(--bg) 74%);
+  transition:border-color .35s ease,background .35s ease}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map:active{cursor:grabbing}
+
+.map-hud-top{position:absolute;inset:12px 16px auto 16px;display:flex;justify-content:space-between;
+  align-items:center;gap:12px;pointer-events:none;z-index:4;font-size:12px;color:var(--muted)}
+.hud-pill{background:color-mix(in srgb,var(--panel-solid) 78%, transparent);backdrop-filter:blur(8px);
+  border:1px solid var(--stroke);border-radius:999px;padding:4px 10px;display:inline-flex;align-items:center;gap:10px}
+.legend-item{display:inline-flex;align-items:center;gap:5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.skills{background:var(--accent)}
+.dot.you{background:var(--you)}
+.dot.empty{background:transparent;border:1.5px solid var(--muted)}
+
+.map-hud-bottom{position:absolute;inset:auto 16px 12px 16px;display:flex;justify-content:space-between;
+  align-items:center;gap:12px;pointer-events:none;z-index:4;font-size:11.5px;color:var(--muted)}
+
+.card-layer{position:absolute;inset:0;pointer-events:none;z-index:10}
+.pop-card{position:absolute;width:310px;max-width:calc(100% - 24px);background:var(--panel);
+  backdrop-filter:blur(14px);border:1px solid var(--stroke);border-radius:16px;padding:14px 16px;
+  box-shadow:var(--shadow);pointer-events:auto;color:var(--text)}
+.pop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pop-title-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;
+  font-weight:700;font-size:13px;background:color-mix(in srgb,var(--accent) 20%, var(--chip));
+  color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 45%, var(--stroke))}
+.avatar.you{background:color-mix(in srgb,var(--you) 22%, var(--chip));color:var(--you);border-color:var(--you)}
+.pop-name{margin:0;font-size:15px;font-weight:700;line-height:1.2}
+.pop-role{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.pop-meta{margin:8px 0 10px;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 12px}
+.pop-close{border:1px solid var(--stroke);background:var(--chip);color:var(--muted);width:26px;height:26px;
+  border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;font-size:14px;line-height:1}
+.pop-close:hover{color:var(--text);border-color:var(--accent)}
+.pop-back{border:0;background:transparent;color:var(--accent);font-size:12px;font-weight:600;
+  padding:0 0 6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.skill-chips{display:flex;flex-wrap:wrap;gap:6px}
+.skill-chip{font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;
+  background:var(--chip);border:1px solid var(--stroke);color:var(--text)}
+.skill-chip.match{background:color-mix(in srgb,var(--accent) 22%, var(--chip));border-color:var(--accent);color:var(--accent)}
+.city-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.city-row{width:100%;text-align:left;border:1px solid var(--stroke);background:var(--chip);
+  border-radius:12px;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.city-row:hover{border-color:var(--accent);background:var(--chip-hover)}
+.city-row strong{display:block;font-size:13px;line-height:1.25}
+.city-row span{display:block;font-size:11.5px;color:var(--muted)}
+.city-row .cnt{font-size:11px;font-weight:700;color:var(--accent);flex:none}
+
+.sidebar{height:max(560px, calc(100vh - 116px));overflow-y:auto;border-radius:18px;
+  border:1px solid var(--stroke);background:var(--panel-solid);padding:14px;
+  display:flex;flex-direction:column;gap:14px;transition:border-color .35s ease,background .35s ease}
+
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border-radius:14px;
+  background:var(--panel-soft);border:1px solid var(--stroke)}
+.kpi{padding:4px 6px}
+.kpi.full{grid-column:1 / -1;border-top:1px solid var(--stroke);padding-top:8px;margin-top:2px}
+.kpi .label{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.kpi strong{display:block;font-size:20px;font-weight:700;line-height:1.2;margin-top:2px}
+.kpi.full strong{font-size:13px;font-weight:600}
+
+.controls{display:flex;flex-direction:column;gap:8px}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--stroke);border-radius:999px;overflow:hidden;background:var(--chip)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+.toggle-btn{border:1px solid var(--stroke);background:var(--chip);color:var(--text);border-radius:999px;
+  padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.toggle-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+
+.search-wrap{position:relative}
+.search-wrap input{width:100%;background:var(--chip);border:1px solid var(--stroke);border-radius:12px;
+  padding:8px 32px 8px 12px;color:var(--text);font-size:13px}
+.search-wrap input::placeholder{color:var(--muted)}
+.search-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;
+  color:var(--muted);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:14px}
+
+.section-note{margin:0;font-size:12px;color:var(--muted)}
+.filter-chips{display:flex;flex-wrap:wrap;gap:6px}
+.filter-chip{border:1px solid var(--stroke);background:var(--chip);color:var(--text);border-radius:10px;
+  padding:5px 9px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.filter-chip:hover{border-color:var(--accent)}
+.filter-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 20%, var(--chip));
+  border-color:var(--accent);color:var(--accent)}
+.filter-chip .n{font-size:11px;color:var(--muted);font-weight:600}
+.filter-chip[aria-pressed="true"] .n{color:var(--accent)}
+
+#map .ocean{fill:var(--ocean)}
+#map .atmosphere{fill:none;stroke:var(--atmosphere);stroke-width:14}
+#map .sphere{fill:var(--sphere);stroke:var(--border-land);stroke-width:1.1}
+#map .graticule{fill:none;stroke:var(--graticule);stroke-width:.6}
+#map .land{fill:var(--land-lit);stroke:var(--border-land);stroke-width:.65}
+#map .night{fill:var(--night-shade);pointer-events:none}
+#map .pin{cursor:pointer;transition:opacity .25s ease}
+#map .pin.muted{opacity:.24}
+#map .pin-hit{fill:transparent}
+#map .pin-glow{fill:var(--accent);opacity:.24}
+#map .pin-ring{fill:none;stroke:var(--you);stroke-width:2;opacity:.9}
+#map .pin-dot{stroke:var(--panel-solid);stroke-width:1.6}
+#map .pin-count{fill:var(--accent-ink);font-size:10px;font-weight:800;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#map .pin-label{fill:var(--text);font-size:11px;font-weight:650;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+
+.fallback-note{padding:24px;color:var(--muted);font-size:14px}
+
+@media (max-width: 980px){
+  .workspace{grid-template-columns:1fr}
+  .map-panel{height:520px;min-height:460px}
+  .sidebar{height:auto;overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">People Network</div>
+      <h1>People Skills Globe</h1>
+      <p class="sub">Fictional Lumen sample team: confirmed skills, office locations, and live local time.</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn" id="refreshBtn">Refresh</button>
+      <button type="button" class="btn primary" id="resetBtn">Reset view</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="map-panel" id="stage" aria-label="Interactive globe of people and skills">
+      <div class="map-hud-top">
+        <div class="hud-pill" id="hudCount">Loading locations…</div>
+        <div class="hud-pill" aria-label="Map legend">
+          <span class="legend-item"><span class="dot skills"></span>Skills shared</span>
+          <span class="legend-item"><span class="dot you"></span>Your hub</span>
+          <span class="legend-item"><span class="dot empty"></span>No skills</span>
+        </div>
+      </div>
+      <svg id="map" role="img" aria-label="Interactive world globe showing team locations and confirmed skills"></svg>
+      <div class="card-layer" id="cardLayer"></div>
+      <div class="map-hud-bottom">
+        <span id="hintText">Drag to rotate · Scroll to zoom · Click any pin to inspect skills</span>
+        <span>Sample Lumen dataset</span>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Dashboard summary and skill filters">
+      <div class="kpi-grid" id="kpis"></div>
+
+      <div class="controls">
+        <div class="ctrl-row">
+          <div class="seg" role="radiogroup" aria-label="Map style" id="styleGroup">
+            <button type="button" role="radio" aria-checked="true" data-style="night">Night</button>
+            <button type="button" role="radio" aria-checked="false" data-style="day">Day</button>
+            <button type="button" role="radio" aria-checked="false" data-style="blueprint">Blueprint</button>
+            <button type="button" role="radio" aria-checked="false" data-style="minimal">Minimal</button>
+          </div>
+          <button type="button" class="toggle-btn" id="dayNightBtn" aria-pressed="true">Day/night: on</button>
+        </div>
+        <div class="ctrl-row">
+          <div class="seg" role="radiogroup" aria-label="Map projection" id="projGroup">
+            <button type="button" role="radio" aria-checked="true" data-proj="globe">Globe</button>
+            <button type="button" role="radio" aria-checked="false" data-proj="flat">Flat</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input id="q" type="search" placeholder="Search skills" aria-label="Search skills" autocomplete="off">
+        <button type="button" class="search-clear" id="qClear" hidden aria-label="Clear search">&times;</button>
+      </div>
+
+      <p class="section-note" id="filterNote">Choose a skill to highlight locations</p>
+      <div class="filter-chips" id="chips" aria-label="Skill filters"></div>
+      <p class="section-note">Other locations stay visible and dimmed.</p>
+    </aside>
+  </main>
+</div>
+
+<script>
+const LAND = {"type":"MultiPolygon","coordinates":[[[[-59.57,-80.04],[-60.16,-81.0],[-66.29,-80.26],[-61.88,-80.39],[-60.61,-79.63],[-59.57,-80.04]]],[[[-45.15,-78.05],[-43.92,-78.48],[-43.33,-80.03],[-54.16,-80.63],[-46.66,-77.83],[-45.15,-78.05]]],[[[-68.45,-70.96],[-68.78,-72.17],[-74.95,-72.07],[-72.07,-71.19],[-71.17,-69.04],[-70.25,-68.88],[-68.73,-70.5],[-68.45,-70.96]]],[[[-180.0,-84.71],[-169.95,-83.88],[-158.07,-85.37],[-143.11,-85.04],[-153.59,-83.69],[-152.86,-82.04],[-156.84,-81.1],[-150.65,-81.34],[-146.42,-80.34],[-155.33,-79.06],[-158.05,-78.03],[-158.36,-76.89],[-151.33,-77.4],[-146.11,-76.48],[-146.2,-75.38],[-144.91,-75.2],[-113.94,-73.72],[-112.3,-74.71],[-107.56,-75.18],[-100.12,-74.87],[-102.55,-74.11],[-103.68,-72.62],[-96.34,-73.62],[-90.09,-73.32],[-89.23,-72.56],[-76.22,-73.97],[-68.94,-73.01],[-67.14,-72.05],[-68.54,-69.72],[-67.25,-66.88],[-57.81,-63.27],[-57.22,-63.53],[-62.02,-64.8],[-62.12,-66.19],[-65.67,-67.95],[-61.81,-70.72],[-60.83,-73.7],[-70.6,-76.64],[-77.24,-76.71],[-73.65,-77.91],[-77.92,-78.38],[-78.03,-79.18],[-58.22,-83.22],[-49.76,-81.73],[-42.81,-82.08],[-28.55,-80.34],[-29.68,-79.26],[-35.64,-79.46],[-35.78,-78.34],[-17.52,-75.13],[-15.7,-74.5],[-16.46,-73.87],[-15.45,-73.15],[-10.29,-71.26],[-7.42,-71.7],[-6.87,-70.93],[-0.23,-71.64],[7.74,-69.89],[10.82,-70.83],[13.42,-69.97],[27.09,-70.46],[33.87,-68.5],[38.65,-69.78],[54.54,-65.82],[61.43,-67.95],[68.89,-67.93],[69.67,-69.23],[67.81,-70.3],[69.06,-70.68],[67.95,-71.85],[69.87,-72.26],[73.86,-69.88],[87.99,-66.21],[89.67,-67.15],[95.78,-67.39],[99.72,-67.25],[102.83,-65.56],[106.18,-66.94],[113.6,-65.88],[119.83,-67.27],[134.76,-66.21],[135.07,-65.31],[137.46,-66.96],[145.49,-66.91],[148.84,-68.39],[154.28,-68.56],[161.57,-70.58],[171.21,-71.7],[169.29,-73.66],[166.09,-74.38],[163.57,-76.24],[164.74,-78.18],[167.0,-78.75],[161.77,-79.16],[159.79,-80.95],[169.41,-83.83],[178.28,-84.47],[-180.0,-84.71]]],[[[-67.75,-53.85],[-65.05,-54.7],[-69.23,-55.5],[-74.66,-52.84],[-71.11,-54.07],[-69.35,-52.52],[-68.25,-53.1],[-67.75,-53.85]]],[[[145.4,-40.79],[148.29,-40.87],[147.91,-43.21],[146.05,-43.55],[144.74,-40.7],[145.4,-40.79]]],[[[173.02,-40.92],[174.25,-41.35],[173.08,-43.85],[171.45,-44.24],[169.33,-46.64],[166.68,-46.22],[172.8,-40.49],[173.02,-40.92]]],[[[174.61,-36.16],[176.76,-37.88],[178.52,-37.7],[175.24,-41.69],[174.9,-39.91],[173.82,-39.51],[174.7,-37.38],[172.63,-34.53],[174.33,-35.27],[174.61,-36.16]]],[[[-180.0,-16.56],[179.36,-16.8],[178.73,-17.01],[179.41,-16.38],[-179.92,-16.5],[-180.0,-16.56]]],[[[50.06,-13.56],[50.38,-15.71],[49.67,-15.71],[47.1,-24.94],[45.41,-25.6],[44.04,-24.99],[43.25,-22.06],[44.38,-20.07],[44.45,-16.22],[47.71,-14.59],[49.2,-12.04],[49.81,-12.9],[50.06,-13.56]]],[[[143.56,-13.76],[145.37,-14.99],[146.39,-18.96],[148.85,-20.39],[153.14,-26.07],[153.09,-30.92],[150.0,-37.43],[146.32,-39.04],[145.03,-37.9],[143.61,-38.81],[140.64,-38.02],[139.58,-36.14],[138.12,-35.61],[138.21,-34.39],[136.83,-35.26],[137.81,-32.9],[135.99,-34.89],[134.27,-32.62],[131.33,-31.5],[126.15,-32.22],[123.66,-33.89],[119.89,-33.98],[118.03,-35.06],[115.03,-34.2],[115.69,-31.61],[113.34,-26.12],[114.23,-26.3],[113.39,-24.38],[114.15,-21.76],[114.22,-22.52],[116.71,-20.7],[120.86,-19.68],[125.69,-14.23],[127.07,-13.82],[129.62,-14.97],[130.62,-12.54],[132.58,-12.11],[131.82,-11.27],[136.49,-11.86],[135.5,-15.0],[140.22,-17.71],[142.52,-10.67],[143.6,-13.4],[143.56,-13.76]]],[[[124.44,-10.14],[123.46,-10.24],[125.09,-8.66],[127.34,-8.4],[125.09,-9.39],[124.44,-10.14]]],[[[108.62,-6.78],[110.76,-6.46],[115.71,-8.37],[105.36,-6.85],[106.05,-5.9],[108.49,-6.42],[108.62,-6.78]]],[[[151.98,-5.48],[150.24,-6.32],[148.32,-5.75],[150.81,-5.46],[151.54,-4.17],[152.32,-4.87],[151.98,-5.48]]],[[[130.47,-3.09],[130.83,-3.86],[127.9,-3.39],[129.37,-2.8],[130.47,-3.09]]],[[[134.14,-1.15],[135.46,-3.37],[138.33,-1.7],[144.58,-3.86],[147.65,-6.08],[147.19,-7.39],[150.69,-10.58],[147.91,-10.13],[144.74,-7.63],[142.63,-9.33],[137.61,-8.41],[138.67,-7.32],[137.93,-5.39],[133.66,-3.54],[132.98,-4.11],[131.99,-2.82],[133.7,-2.21],[130.52,-0.94],[133.98,-0.78],[134.14,-1.15]]],[[[125.24,1.42],[123.68,0.24],[120.18,0.24],[120.93,-1.41],[123.34,-0.62],[121.51,-1.91],[123.16,-5.34],[122.24,-5.28],[122.72,-4.46],[121.49,-4.57],[120.97,-2.63],[120.3,-2.93],[120.43,-5.53],[119.37,-5.38],[118.77,-2.8],[120.03,0.57],[125.07,1.64],[125.24,1.42]]],[[[128.69,1.13],[128.1,-0.9],[127.4,1.01],[127.93,2.17],[128.6,1.54],[128.69,1.13]]],[[[105.82,-5.85],[102.58,-4.22],[95.29,5.48],[97.48,5.25],[102.5,1.4],[106.11,-3.06],[105.86,-4.31],[105.82,-5.85]]],[[[117.87,1.83],[119.0,0.9],[117.81,0.78],[116.15,-4.01],[110.22,-2.93],[109.09,-0.46],[109.66,2.01],[111.17,1.85],[113.0,3.1],[116.73,6.92],[119.18,5.41],[117.31,3.24],[118.05,2.29],[117.87,1.83]]],[[[126.38,8.41],[125.4,5.58],[123.61,7.83],[121.92,7.19],[123.49,8.69],[125.47,8.99],[125.41,9.76],[126.31,8.78],[126.38,8.41]]],[[[81.22,6.2],[79.87,6.76],[80.15,9.82],[81.64,6.48],[81.22,6.2]]],[[[125.5,12.16],[125.78,11.05],[125.01,11.31],[124.8,10.13],[124.27,12.56],[125.23,12.54],[125.5,12.16]]],[[[121.32,18.5],[122.24,18.48],[122.51,17.09],[121.73,14.33],[123.95,13.78],[124.08,12.54],[120.63,13.86],[119.88,16.36],[120.71,18.51],[121.32,18.5]]],[[[-72.58,19.87],[-68.32,18.61],[-71.4,17.6],[-73.92,18.03],[-74.37,18.66],[-72.33,18.67],[-73.19,19.92],[-72.58,19.87]]],[[[110.34,18.68],[108.65,18.51],[108.63,19.37],[110.79,20.08],[110.57,19.26],[110.34,18.68]]],[[[-79.68,22.77],[-74.18,20.28],[-77.76,19.86],[-77.09,20.41],[-78.72,21.6],[-81.79,22.64],[-84.97,21.9],[-80.62,23.11],[-79.68,22.77]]],[[[121.18,22.79],[120.75,21.97],[120.11,23.56],[121.5,25.3],[121.78,24.39],[121.18,22.79]]],[[[15.52,38.23],[15.1,36.62],[12.43,37.61],[14.76,38.14],[15.52,38.23]]],[[[140.98,37.14],[140.25,35.14],[135.79,33.46],[135.08,34.6],[130.99,33.89],[132.0,33.15],[131.33,31.45],[130.2,31.42],[129.41,33.3],[132.62,35.43],[135.68,35.53],[136.72,37.3],[137.39,36.83],[139.43,38.22],[139.88,40.56],[141.37,41.38],[141.88,39.18],[140.96,38.17],[140.98,37.14]]],[[[143.91,44.17],[145.32,44.38],[145.54,43.26],[139.96,41.57],[141.97,45.55],[143.14,44.51],[143.91,44.17]]],[[[-123.51,48.51],[-128.44,50.54],[-125.75,50.29],[-123.92,49.06],[-123.51,48.51]]],[[[-56.13,50.69],[-56.8,49.81],[-53.48,49.25],[-53.07,46.66],[-54.18,46.81],[-54.24,47.75],[-55.4,46.88],[-59.27,47.6],[-57.36,50.72],[-55.6,51.32],[-56.13,50.69]]],[[[143.65,50.75],[144.65,48.98],[143.18,49.31],[142.56,47.86],[143.51,46.14],[142.75,46.74],[142.09,45.97],[141.68,53.3],[142.65,54.37],[143.24,51.76],[143.65,50.75]]],[[[-6.79,52.26],[-9.98,51.82],[-9.17,52.86],[-9.69,53.88],[-6.73,55.17],[-5.66,54.56],[-6.03,53.15],[-6.79,52.26]]],[[[-3.0,58.63],[-4.07,57.55],[-1.96,57.68],[-3.12,55.97],[1.68,52.74],[1.45,51.29],[-5.24,49.96],[-3.41,51.43],[-5.27,51.99],[-4.22,52.3],[-4.58,53.5],[-2.95,53.98],[-4.84,54.79],[-5.05,55.78],[-5.59,55.31],[-6.15,56.78],[-4.21,58.55],[-3.0,58.63]]],[[[-85.16,65.66],[-80.1,63.73],[-87.22,63.54],[-85.88,65.74],[-85.16,65.66]]],[[[-14.51,66.46],[-13.61,65.13],[-18.66,63.5],[-22.76,63.96],[-21.78,64.4],[-23.96,64.89],[-22.23,65.38],[-24.33,65.61],[-16.17,66.53],[-14.51,66.46]]],[[[-180.0,68.96],[-174.34,66.34],[-174.57,67.06],[-171.86,66.91],[-169.9,65.98],[-172.53,65.44],[-172.95,64.25],[-179.88,65.87],[-180.0,64.98],[179.99,64.97],[177.41,64.61],[179.23,62.3],[173.68,61.65],[170.33,59.88],[168.9,60.57],[163.54,59.87],[162.02,58.24],[163.19,57.62],[162.12,54.85],[160.37,54.35],[160.02,53.2],[158.53,52.96],[156.79,51.01],[155.43,55.38],[155.92,56.77],[163.67,61.14],[164.47,62.55],[160.12,60.55],[159.3,61.77],[156.72,61.43],[154.22,59.76],[155.04,59.15],[142.2,59.04],[135.13,54.73],[138.16,53.75],[139.9,54.19],[141.38,52.24],[140.06,48.45],[138.22,46.31],[134.87,43.4],[132.28,43.28],[127.53,39.76],[129.46,36.78],[129.09,35.08],[126.49,34.39],[126.12,36.73],[126.86,36.89],[124.71,38.11],[125.32,39.55],[121.05,38.9],[122.17,40.42],[121.64,40.95],[118.04,39.2],[117.53,38.74],[118.91,37.45],[122.36,37.46],[119.15,34.91],[121.91,31.69],[121.68,28.23],[118.66,24.55],[115.89,22.78],[110.79,21.4],[110.44,20.34],[108.52,21.72],[105.88,19.75],[109.33,13.43],[109.2,11.67],[105.16,8.6],[105.08,9.92],[100.1,13.41],[99.22,9.24],[102.96,5.53],[104.23,1.29],[101.39,2.76],[100.09,6.46],[98.5,8.38],[98.34,7.79],[98.77,11.44],[97.16,16.93],[95.37,15.71],[94.19,16.04],[94.33,18.21],[91.42,22.77],[86.98,21.5],[86.5,20.15],[80.33,15.9],[79.86,10.36],[77.54,7.97],[73.53,15.99],[72.63,21.36],[70.47,20.88],[66.37,25.42],[57.4,25.74],[56.49,27.14],[54.72,26.48],[51.52,27.87],[50.11,30.15],[47.98,29.98],[50.81,24.75],[51.59,25.8],[51.8,24.02],[54.01,24.12],[56.36,26.4],[56.85,24.24],[59.81,22.31],[57.7,18.95],[55.27,17.23],[48.68,14.0],[43.48,12.64],[42.65,16.78],[39.14,21.29],[38.49,23.69],[34.63,28.06],[34.92,29.5],[33.92,27.65],[32.42,29.85],[35.53,23.1],[36.87,22.0],[37.48,18.61],[43.32,12.39],[42.72,11.74],[44.61,10.44],[51.11,12.02],[51.05,10.64],[47.74,4.22],[40.26,-2.57],[39.2,-4.68],[38.8,-6.48],[40.48,-10.77],[40.78,-14.69],[39.45,-16.72],[34.79,-19.78],[35.46,-24.12],[32.57,-25.73],[32.2,-28.75],[28.22,-32.77],[19.61,-34.82],[18.24,-33.87],[18.22,-31.66],[15.21,-27.09],[14.26,-22.11],[11.8,-18.07],[13.69,-10.73],[11.91,-5.04],[8.8,-1.11],[9.41,3.73],[8.5,4.77],[5.9,4.26],[4.33,6.27],[-1.96,4.71],[-9.01,4.83],[-12.43,7.26],[-16.61,12.17],[-17.62,14.73],[-16.15,18.11],[-16.97,21.89],[-14.44,26.25],[-9.56,29.93],[-9.3,32.57],[-5.93,35.76],[-2.17,35.17],[1.47,36.61],[9.51,37.35],[11.1,36.9],[10.34,33.79],[19.09,30.27],[20.13,32.24],[21.54,32.84],[28.91,30.87],[30.98,31.56],[33.77,30.97],[36.0,34.65],[36.16,36.65],[27.64,36.66],[26.17,39.46],[29.24,41.22],[33.51,42.02],[38.35,40.95],[41.7,41.96],[36.68,45.24],[39.12,47.26],[34.96,46.27],[36.33,45.11],[33.88,44.36],[32.45,45.33],[33.3,46.08],[30.75,46.58],[27.68,42.58],[28.81,41.06],[22.63,40.26],[24.04,37.65],[23.11,37.92],[23.15,36.42],[22.49,36.41],[19.41,40.25],[19.54,41.72],[13.14,45.74],[12.33,45.38],[12.59,44.09],[18.48,40.17],[16.87,40.44],[17.05,38.9],[16.1,37.99],[15.41,40.05],[8.89,44.37],[6.53,43.13],[3.1,43.07],[3.04,41.89],[0.81,41.01],[0.11,38.74],[-2.15,36.67],[-5.38,35.95],[-6.52,36.94],[-8.9,36.87],[-9.39,43.03],[-1.38,44.02],[-1.19,46.01],[-4.59,48.68],[-1.62,48.64],[-1.94,49.78],[1.34,50.13],[4.71,53.09],[8.12,53.53],[8.8,54.02],[8.54,57.11],[10.58,57.73],[10.91,56.46],[9.65,55.47],[10.94,54.01],[19.66,54.43],[21.27,55.19],[21.58,57.41],[24.12,57.03],[24.43,58.38],[23.34,59.19],[29.12,60.03],[22.87,59.85],[21.32,60.72],[21.54,63.19],[25.4,65.11],[22.18,65.72],[21.37,64.41],[17.85,62.75],[17.12,61.34],[18.79,60.08],[16.83,58.72],[15.88,56.1],[12.94,55.36],[10.36,59.47],[8.38,58.31],[5.66,58.59],[4.99,61.97],[5.91,62.62],[19.18,69.82],[24.55,71.03],[28.16,71.19],[31.29,70.45],[30.0,70.19],[31.1,69.56],[36.51,69.06],[41.06,67.46],[41.13,66.79],[38.38,66.0],[33.18,66.63],[34.81,65.9],[34.94,64.41],[37.01,63.85],[36.52,64.78],[37.18,65.14],[39.59,64.52],[40.44,64.76],[39.76,65.5],[42.09,66.48],[43.95,66.07],[44.53,66.76],[43.45,68.57],[46.25,68.25],[46.82,67.69],[45.56,67.01],[46.35,66.67],[53.72,68.86],[54.47,68.81],[53.49,68.2],[58.8,68.88],[59.94,68.28],[61.08,68.94],[60.03,69.52],[60.55,69.85],[68.51,68.09],[69.18,68.62],[66.93,69.45],[66.7,71.03],[69.19,72.84],[72.59,72.78],[71.85,71.41],[72.79,70.39],[72.56,69.02],[73.67,68.41],[71.28,66.32],[72.42,66.17],[75.05,67.76],[74.94,68.99],[73.6,69.63],[74.4,70.63],[73.1,71.45],[74.89,72.12],[74.66,72.83],[75.68,72.3],[75.29,71.34],[76.36,71.15],[75.9,71.87],[77.58,72.27],[81.5,71.75],[80.51,73.65],[86.82,73.94],[86.01,74.46],[87.17,75.12],[100.76,76.43],[104.35,77.7],[107.24,76.48],[114.13,75.85],[109.4,74.18],[123.2,72.97],[123.26,73.74],[126.98,73.57],[131.29,70.79],[132.25,71.84],[139.87,71.49],[139.15,72.42],[140.47,72.85],[149.5,72.2],[152.97,70.84],[159.0,70.87],[160.94,69.44],[167.84,69.58],[169.58,68.69],[170.82,69.01],[170.45,70.1],[178.6,69.4],[-180.0,68.96]],[[49.11,41.28],[50.39,40.26],[48.86,38.82],[49.2,37.58],[53.83,36.96],[53.88,38.95],[52.7,40.03],[52.92,40.88],[54.74,40.95],[53.72,42.12],[52.81,41.13],[52.5,42.79],[50.31,44.61],[53.04,45.26],[53.04,46.85],[49.1,46.4],[46.68,44.61],[48.58,41.81],[49.11,41.28]]],[[[-95.65,69.11],[-99.8,69.4],[-98.22,70.14],[-96.26,69.49],[-95.65,69.11]]],[[[-180.0,71.52],[180.0,70.83],[178.73,71.1],[-180.0,71.52]]],[[[-90.55,69.5],[-90.55,68.47],[-89.21,69.26],[-87.35,67.2],[-85.52,69.88],[-82.62,69.66],[-81.28,69.16],[-81.96,68.13],[-81.26,67.6],[-83.35,66.41],[-85.77,66.56],[-87.32,64.78],[-93.16,62.02],[-94.68,58.95],[-93.21,58.78],[-92.3,57.09],[-82.27,55.15],[-82.13,53.28],[-79.91,51.21],[-78.6,52.56],[-79.83,54.67],[-76.54,56.53],[-78.52,58.81],[-77.34,59.85],[-78.11,62.32],[-73.84,62.44],[-69.59,61.06],[-69.29,58.96],[-67.65,58.21],[-64.58,60.34],[-61.4,56.97],[-61.8,56.34],[-57.33,54.63],[-55.68,52.15],[-60.03,50.24],[-66.4,50.23],[-71.11,46.82],[-65.05,49.23],[-64.17,48.74],[-65.12,48.07],[-64.47,46.24],[-61.52,45.88],[-60.52,47.01],[-59.8,45.92],[-65.36,43.55],[-66.16,44.47],[-64.42,45.29],[-67.14,45.14],[-70.69,43.03],[-69.96,41.64],[-73.71,40.93],[-71.94,40.93],[-73.95,40.75],[-74.91,38.94],[-75.53,39.5],[-75.06,38.4],[-75.94,37.22],[-76.35,39.15],[-76.33,38.08],[-76.96,38.23],[-75.73,35.55],[-81.34,31.44],[-80.38,25.21],[-81.71,25.87],[-84.1,30.09],[-89.18,30.32],[-89.22,29.29],[-90.15,29.12],[-93.85,29.71],[-96.59,28.31],[-97.87,22.44],[-96.29,19.32],[-94.43,18.14],[-92.04,18.71],[-90.77,19.28],[-90.28,21.0],[-87.05,21.54],[-88.93,15.89],[-83.41,15.27],[-83.81,11.1],[-81.44,8.79],[-79.57,9.61],[-76.84,8.64],[-74.91,11.08],[-71.75,12.44],[-71.14,12.11],[-71.95,11.42],[-71.7,9.07],[-71.4,10.97],[-69.94,12.16],[-68.19,10.56],[-61.88,10.72],[-62.39,9.95],[-57.15,5.97],[-53.96,5.76],[-51.32,4.2],[-49.97,1.74],[-50.39,-0.08],[-48.62,-0.23],[-48.58,-1.24],[-47.82,-0.58],[-44.91,-1.55],[-44.58,-2.69],[-39.98,-2.87],[-35.6,-5.15],[-34.73,-7.34],[-35.13,-9.0],[-38.67,-13.06],[-39.27,-17.87],[-40.95,-21.94],[-47.65,-24.89],[-48.89,-28.67],[-53.81,-34.4],[-56.22,-34.86],[-58.43,-33.91],[-56.79,-36.9],[-59.23,-38.72],[-62.34,-38.83],[-62.75,-41.03],[-65.12,-41.06],[-64.98,-42.06],[-63.46,-42.56],[-65.18,-43.49],[-65.57,-45.04],[-67.29,-45.55],[-67.58,-46.3],[-65.64,-47.24],[-65.99,-48.13],[-69.14,-50.73],[-68.15,-52.35],[-70.84,-52.9],[-71.01,-53.83],[-74.95,-52.26],[-75.61,-48.67],[-74.13,-46.94],[-75.65,-46.65],[-74.35,-44.1],[-73.24,-44.45],[-72.72,-42.38],[-74.33,-43.23],[-73.22,-39.26],[-73.59,-37.16],[-71.44,-32.42],[-70.16,-19.76],[-71.46,-17.36],[-76.01,-14.65],[-79.76,-7.19],[-81.25,-6.14],[-81.41,-4.74],[-79.77,-2.66],[-80.97,-2.25],[-80.93,-1.06],[-77.13,3.85],[-78.18,8.32],[-79.56,8.93],[-80.89,7.22],[-85.66,9.93],[-87.49,13.3],[-91.23,13.93],[-94.69,16.2],[-96.56,15.65],[-103.5,18.29],[-105.49,19.95],[-106.03,22.77],[-112.23,28.96],[-113.15,31.17],[-114.78,31.8],[-114.67,30.16],[-109.43,23.19],[-110.03,22.82],[-112.18,24.74],[-112.3,26.01],[-115.06,27.72],[-114.16,28.57],[-117.29,33.05],[-120.62,34.61],[-124.4,40.31],[-123.9,45.52],[-124.69,48.18],[-122.59,47.1],[-122.84,49.0],[-127.44,50.83],[-127.85,52.33],[-134.08,58.12],[-147.11,60.89],[-151.71,59.16],[-150.62,61.28],[-158.43,55.99],[-164.79,54.4],[-157.72,57.57],[-157.04,58.92],[-161.97,58.67],[-161.87,59.63],[-163.82,59.8],[-166.12,61.5],[-164.56,63.15],[-160.77,63.77],[-161.52,64.4],[-160.78,64.79],[-164.96,64.45],[-168.11,65.67],[-164.47,66.58],[-161.68,66.12],[-166.76,68.36],[-156.58,71.36],[-136.5,68.9],[-128.14,70.48],[-125.75,69.48],[-121.47,69.8],[-113.9,68.4],[-115.3,67.9],[-108.88,67.38],[-107.79,67.89],[-108.81,68.31],[-108.17,68.65],[-106.15,68.8],[-101.45,67.65],[-97.67,68.58],[-96.12,68.24],[-96.13,67.29],[-94.23,69.07],[-96.47,70.09],[-95.21,71.92],[-91.52,70.19],[-92.41,69.7],[-90.55,69.5]]],[[[-114.17,73.12],[-114.67,72.65],[-109.92,72.96],[-108.19,71.65],[-108.4,73.09],[-106.52,73.08],[-104.46,70.99],[-100.98,70.03],[-102.73,69.5],[-102.43,68.75],[-113.31,68.54],[-117.34,69.96],[-112.42,70.37],[-117.91,70.54],[-118.43,70.91],[-116.11,71.31],[-119.4,71.56],[-115.19,73.31],[-114.17,73.12]]],[[[-86.56,73.16],[-85.77,72.53],[-82.32,73.75],[-80.75,72.06],[-77.82,72.75],[-74.1,71.33],[-72.24,71.56],[-66.97,69.19],[-68.81,68.72],[-61.85,66.86],[-63.92,65.0],[-68.01,66.26],[-64.67,63.39],[-65.01,62.67],[-68.78,63.75],[-66.17,61.93],[-74.84,64.68],[-77.71,64.23],[-78.55,64.57],[-77.9,65.31],[-73.96,65.46],[-72.93,67.73],[-78.96,70.17],[-84.94,69.97],[-89.89,71.22],[-89.44,73.13],[-85.83,73.8],[-86.56,73.16]]],[[[-100.36,73.84],[-97.38,73.76],[-98.05,72.99],[-96.54,72.56],[-96.72,71.66],[-99.32,71.36],[-102.5,72.51],[-100.44,72.71],[-101.54,73.36],[-100.36,73.84]]],[[[-93.2,72.77],[-95.41,72.06],[-96.02,73.44],[-90.51,73.86],[-92.0,72.97],[-93.2,72.77]]],[[[-120.46,71.4],[-123.09,70.9],[-125.93,71.87],[-123.94,73.68],[-124.92,74.29],[-115.51,73.47],[-120.46,71.82],[-120.46,71.4]]],[[[145.09,75.56],[144.3,74.82],[138.96,74.61],[136.98,75.26],[141.47,76.09],[145.09,75.56]]],[[[-98.5,76.72],[-97.74,76.26],[-98.16,75.0],[-102.5,75.56],[-102.57,76.34],[-98.58,76.59],[-98.5,76.72]]],[[[-108.21,76.2],[-105.71,75.48],[-112.22,74.42],[-113.87,74.72],[-111.79,75.16],[-117.71,75.22],[-115.4,76.48],[-109.07,75.47],[-110.5,76.43],[-108.55,76.68],[-108.21,76.2]]],[[[57.53,70.72],[53.68,70.76],[51.46,72.02],[55.63,75.08],[68.85,76.54],[58.48,74.31],[55.42,72.37],[55.62,71.54],[57.53,70.72]]],[[[-94.68,77.1],[-89.19,75.61],[-81.13,75.71],[-79.83,74.92],[-92.42,74.84],[-92.89,75.88],[-96.75,77.16],[-94.68,77.1]]],[[[-116.2,77.65],[-117.11,76.53],[-122.86,76.12],[-117.57,77.5],[-116.2,77.65]]],[[[-95.83,78.06],[-98.12,78.08],[-98.63,78.87],[-95.56,78.42],[-95.83,78.06]]],[[[-100.06,78.33],[-105.18,78.38],[-104.21,78.68],[-105.49,79.3],[-100.82,78.8],[-100.06,78.33]]],[[[105.08,78.31],[99.44,77.92],[102.09,79.35],[105.37,78.71],[105.08,78.31]]],[[[18.25,79.7],[21.54,78.96],[15.91,76.77],[10.45,79.65],[16.99,80.05],[18.25,79.7]]],[[[25.45,80.41],[27.41,80.06],[23.02,79.4],[17.37,80.32],[22.92,80.66],[25.45,80.41]]],[[[99.94,78.88],[94.97,79.04],[91.18,80.34],[95.94,81.25],[100.19,79.78],[99.94,78.88]]],[[[-87.02,79.66],[-85.82,79.34],[-90.81,78.22],[-96.71,80.16],[-92.41,81.26],[-87.81,80.32],[-87.02,79.66]]],[[[-68.5,83.11],[-61.85,82.63],[-67.66,81.5],[-65.48,81.51],[-71.18,79.8],[-76.91,79.32],[-75.39,78.53],[-79.76,77.21],[-77.89,76.78],[-80.56,76.18],[-89.49,76.47],[-87.77,77.18],[-88.26,77.9],[-84.98,77.54],[-87.96,78.37],[-85.1,79.35],[-86.93,80.25],[-81.85,80.46],[-87.6,80.52],[-91.59,81.9],[-70.67,83.17],[-68.5,83.11]]],[[[-27.1,83.52],[-20.85,82.73],[-31.9,82.2],[-22.07,81.73],[-23.17,81.15],[-15.77,81.91],[-12.21,81.29],[-20.05,80.18],[-17.73,80.13],[-19.7,78.75],[-19.67,77.64],[-18.47,76.98],[-21.68,76.63],[-19.83,76.1],[-19.6,75.25],[-20.67,75.16],[-19.37,74.3],[-23.57,73.31],[-22.3,72.18],[-24.79,72.33],[-21.75,70.66],[-25.54,71.43],[-25.2,70.75],[-26.36,70.23],[-22.35,70.13],[-39.81,65.46],[-42.82,62.68],[-43.38,60.1],[-48.26,60.86],[-51.63,63.63],[-53.97,67.19],[-50.87,69.93],[-54.68,69.61],[-54.36,70.82],[-51.39,70.57],[-55.83,71.66],[-54.72,72.59],[-58.59,75.52],[-68.5,76.06],[-71.4,77.01],[-66.76,77.38],[-73.3,78.04],[-65.71,79.4],[-68.02,80.12],[-62.24,81.32],[-62.65,81.77],[-50.39,82.44],[-44.52,81.66],[-46.76,82.63],[-35.09,83.65],[-27.1,83.52]]]]};
+
+const SAMPLE_PEOPLE = [
+  {
+    "name": "Nora Lindqvist",
+    "title": "Product lead",
+    "city": "Stockholm",
+    "country": "Sweden",
+    "lat": 59.33,
+    "lon": 18.07,
+    "timeZone": "Europe/Stockholm",
+    "skills": [
+      "Product Planning",
+      "Facilitation",
+      "Stakeholder Management"
+    ]
+  },
+  {
+    "name": "Elias Berg",
+    "title": "Software engineer",
+    "city": "Stockholm",
+    "country": "Sweden",
+    "lat": 59.33,
+    "lon": 18.07,
+    "timeZone": "Europe/Stockholm",
+    "skills": [
+      "TypeScript",
+      "React",
+      "Azure"
+    ]
+  },
+  {
+    "name": "Freya Holm",
+    "title": "People partner",
+    "city": "Stockholm",
+    "country": "Sweden",
+    "lat": 59.33,
+    "lon": 18.07,
+    "timeZone": "Europe/Stockholm",
+    "skills": [
+      "Workforce Planning",
+      "Facilitation"
+    ]
+  },
+  {
+    "name": "Samira Adeyemi",
+    "title": "Design lead",
+    "city": "London",
+    "country": "United Kingdom",
+    "lat": 51.51,
+    "lon": -0.13,
+    "timeZone": "Europe/London",
+    "skills": [
+      "Product Design",
+      "User Research",
+      "Facilitation"
+    ]
+  },
+  {
+    "name": "Tomas Kral",
+    "title": "Customer engineer",
+    "city": "London",
+    "country": "United Kingdom",
+    "lat": 51.51,
+    "lon": -0.13,
+    "timeZone": "Europe/London",
+    "skills": [
+      "Solution Architecture",
+      "Customer Engineering",
+      "Azure"
+    ]
+  },
+  {
+    "name": "Helen Cho",
+    "title": "Program manager",
+    "city": "London",
+    "country": "United Kingdom",
+    "lat": 51.51,
+    "lon": -0.13,
+    "timeZone": "Europe/London",
+    "skills": [
+      "Project Tracking",
+      "Product Planning",
+      "Stakeholder Management"
+    ]
+  },
+  {
+    "name": "Anika Bauer",
+    "title": "UX researcher",
+    "city": "Berlin",
+    "country": "Germany",
+    "lat": 52.52,
+    "lon": 13.41,
+    "timeZone": "Europe/Berlin",
+    "skills": [
+      "User Research",
+      "Interviewing",
+      "Facilitation"
+    ]
+  },
+  {
+    "name": "Lukas Weber",
+    "title": "Data analyst",
+    "city": "Berlin",
+    "country": "Germany",
+    "lat": 52.52,
+    "lon": 13.41,
+    "timeZone": "Europe/Berlin",
+    "skills": [
+      "Data Analysis",
+      "Python",
+      "Machine Learning"
+    ]
+  },
+  {
+    "name": "Camille Ortiz",
+    "title": "Design lead",
+    "city": "New York",
+    "country": "United States",
+    "lat": 40.71,
+    "lon": -74.01,
+    "timeZone": "America/New_York",
+    "skills": [
+      "Product Design",
+      "Design Systems"
+    ]
+  },
+  {
+    "name": "Jordan Peck",
+    "title": "Software engineer",
+    "city": "New York",
+    "country": "United States",
+    "lat": 40.71,
+    "lon": -74.01,
+    "timeZone": "America/New_York",
+    "skills": [
+      "TypeScript",
+      "React",
+      "Cloud Architecture"
+    ]
+  },
+  {
+    "name": "Nadia Rahman",
+    "title": "Solutions architect",
+    "city": "New York",
+    "country": "United States",
+    "lat": 40.71,
+    "lon": -74.01,
+    "timeZone": "America/New_York",
+    "skills": [
+      "Solution Architecture",
+      "Azure",
+      "Cloud Architecture"
+    ]
+  },
+  {
+    "name": "Cole Winters",
+    "title": "Technical writer",
+    "city": "Austin",
+    "country": "United States",
+    "lat": 30.27,
+    "lon": -97.74,
+    "timeZone": "America/Chicago",
+    "skills": [
+      "Technical Writing",
+      "Content Management"
+    ]
+  },
+  {
+    "name": "Rafael Mendes",
+    "title": "Account manager",
+    "city": "Sao Paulo",
+    "country": "Brazil",
+    "lat": -23.55,
+    "lon": -46.63,
+    "timeZone": "America/Sao_Paulo",
+    "skills": [
+      "Account Management",
+      "Stakeholder Management"
+    ]
+  },
+  {
+    "name": "Amara Okello",
+    "title": "Research scientist",
+    "city": "Nairobi",
+    "country": "Kenya",
+    "lat": -1.29,
+    "lon": 36.82,
+    "timeZone": "Africa/Nairobi",
+    "skills": [
+      "Machine Learning",
+      "Data Analysis",
+      "Research"
+    ]
+  },
+  {
+    "name": "Mei Lin Chong",
+    "title": "Operations lead",
+    "city": "Singapore",
+    "country": "Singapore",
+    "lat": 1.35,
+    "lon": 103.82,
+    "timeZone": "Asia/Singapore",
+    "skills": [
+      "Operations",
+      "Workforce Planning"
+    ]
+  },
+  {
+    "name": "Arjun Deshpande",
+    "title": "Finance partner",
+    "city": "Singapore",
+    "country": "Singapore",
+    "lat": 1.35,
+    "lon": 103.82,
+    "timeZone": "Asia/Singapore",
+    "skills": [
+      "Financial Planning",
+      "Data Analysis"
+    ]
+  },
+  {
+    "name": "Yuki Nakamura",
+    "title": "Motion designer",
+    "city": "Tokyo",
+    "country": "Japan",
+    "lat": 35.68,
+    "lon": 139.69,
+    "timeZone": "Asia/Tokyo",
+    "skills": [
+      "Motion Graphics",
+      "Video Production",
+      "Video Editing"
+    ]
+  },
+  {
+    "name": "Hannah Walsh",
+    "title": "Video producer",
+    "city": "Sydney",
+    "country": "Australia",
+    "lat": -33.87,
+    "lon": 151.21,
+    "timeZone": "Australia/Sydney",
+    "skills": [
+      "Video Production",
+      "Videography",
+      "Storytelling"
+    ]
+  },
+  {
+    "name": "Theo Marchand",
+    "title": "Data engineer",
+    "city": "Paris",
+    "country": "France",
+    "lat": 48.86,
+    "lon": 2.35,
+    "timeZone": "Europe/Paris",
+    "skills": [
+      "Data Engineering",
+      "Python",
+      "Cloud Architecture"
+    ]
+  },
+  {
+    "name": "Ines Moreau",
+    "title": "Learning designer",
+    "city": "Paris",
+    "country": "France",
+    "lat": 48.86,
+    "lon": 2.35,
+    "timeZone": "Europe/Paris",
+    "skills": [
+      "Instructional Design",
+      "Facilitation",
+      "Storytelling"
+    ]
+  },
+  {
+    "name": "Mateo Alvarez",
+    "title": "Field engineer",
+    "city": "Mexico City",
+    "country": "Mexico",
+    "lat": 19.43,
+    "lon": -99.13,
+    "timeZone": "America/Mexico_City",
+    "skills": [
+      "Customer Engineering",
+      "Azure"
+    ]
+  },
+  {
+    "name": "Sofie Bergstrom",
+    "title": "Content lead",
+    "city": "Copenhagen",
+    "country": "Denmark",
+    "lat": 55.68,
+    "lon": 12.57,
+    "timeZone": "Europe/Copenhagen",
+    "skills": [
+      "Content Management",
+      "Storytelling",
+      "Technical Writing"
+    ]
+  }
+];
+const VIEWER_CITY = "Stockholm";
+const VIEWER_NAME = "Nora Lindqvist";
+const LAST_SYNCED = "Dec 19, 2026";
+
+function initialsOf(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function localTimeFor(tz) {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false
+    }).format(new Date());
+  } catch (e) {
+    return "";
+  }
+}
+
+const PEOPLE = SAMPLE_PEOPLE.map((p, i) => ({
+  id: "p-" + i,
+  name: p.name,
+  initials: initialsOf(p.name),
+  title: p.title || "",
+  city: p.city,
+  country: p.country,
+  lat: p.lat,
+  lon: p.lon,
+  timeZone: p.timeZone || "UTC",
+  skills: Array.isArray(p.skills) ? p.skills : [],
+  isYou: p.name === VIEWER_NAME
+}));
+
+const state = {
+  style: "night",
+  proj: "globe",
+  dayNight: true,
+  query: "",
+  selectedSkill: "",
+  rotate: [-18.07, -50.0, 0],
+  scale: 0.96,
+  flatTransform: null,
+  card: null,
+  drawQueued: false
+};
+
+function hasFilter() {
+  return Boolean(state.selectedSkill || state.query.trim());
+}
+
+function personMatches(p) {
+  if (state.selectedSkill) {
+    return p.skills.some(s => s.toLowerCase() === state.selectedSkill.toLowerCase());
+  }
+  const q = state.query.trim().toLowerCase();
+  if (!q) return true;
+  return p.skills.some(s => s.toLowerCase().includes(q)) ||
+         p.name.toLowerCase().includes(q) ||
+         p.city.toLowerCase().includes(q) ||
+         p.country.toLowerCase().includes(q);
+}
+
+function buildCities() {
+  const map = new Map();
+  for (const p of PEOPLE) {
+    const key = p.city + "|" + p.country;
+    if (!map.has(key)) {
+      map.set(key, { key, city: p.city, country: p.country, lat: p.lat, lon: p.lon, timeZone: p.timeZone, people: [] });
+    }
+    map.get(key).people.push(p);
+  }
+  return Array.from(map.values());
+}
+
+const CITIES = buildCities();
+
+function renderKpis() {
+  const withSkills = PEOPLE.filter(p => p.skills.length > 0).length;
+  const distinctSkills = new Set(PEOPLE.flatMap(p => p.skills)).size;
+  const countries = new Set(PEOPLE.map(p => p.country)).size;
+  document.getElementById("kpis").innerHTML =
+    '<div class="kpi"><span class="label">People</span><strong>' + PEOPLE.length + '</strong></div>' +
+    '<div class="kpi"><span class="label">With skills</span><strong>' + withSkills + '</strong></div>' +
+    '<div class="kpi"><span class="label">Distinct skills</span><strong>' + distinctSkills + '</strong></div>' +
+    '<div class="kpi"><span class="label">Countries</span><strong>' + countries + '</strong></div>' +
+    '<div class="kpi full"><span class="label">Last synced</span><strong>' + escapeHtml(LAST_SYNCED) + '</strong></div>';
+}
+
+function renderChips() {
+  const counts = new Map();
+  for (const p of PEOPLE) {
+    for (const s of p.skills) {
+      counts.set(s, (counts.get(s) || 0) + 1);
+    }
+  }
+  const q = state.query.trim().toLowerCase();
+  const entries = Array.from(counts.entries())
+    .filter(([name]) => !q || name.toLowerCase().includes(q))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+  const container = document.getElementById("chips");
+  container.innerHTML = entries.map(([skill, n]) => {
+    const active = state.selectedSkill === skill;
+    return '<button type="button" class="filter-chip" data-skill="' + escapeHtml(skill) + '" aria-pressed="' + active + '">' +
+      '<span>' + escapeHtml(skill) + '</span><span class="n">' + n + '</span></button>';
+  }).join("");
+
+  container.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sk = btn.getAttribute("data-skill") || "";
+      state.selectedSkill = state.selectedSkill === sk ? "" : sk;
+      renderChips();
+      updateHud();
+      scheduleDraw();
+      if (state.card) renderCard();
+    });
+  });
+}
+
+function updateHud() {
+  const filtering = hasFilter();
+  const matchingPeople = PEOPLE.filter(personMatches);
+  const matchingCities = new Set(matchingPeople.map(p => p.city + "|" + p.country)).size;
+  const el = document.getElementById("hudCount");
+  if (filtering) {
+    el.textContent = matchingCities + " of " + CITIES.length + " locations · " + matchingPeople.length + " matching";
+  } else {
+    el.textContent = CITIES.length + " locations · " + PEOPLE.length + " people";
+  }
+  const note = document.getElementById("filterNote");
+  note.textContent = state.selectedSkill
+    ? 'Highlighting "' + state.selectedSkill + '" (click again to clear)'
+    : "Choose a skill to highlight locations";
+}
+
+function sunPos(date) {
+  const start = Date.UTC(date.getUTCFullYear(), 0, 0);
+  const day = (date.getTime() - start) / 86400000;
+  const decl = -23.44 * Math.cos((360 / 365) * (day + 10) * Math.PI / 180);
+  const utc = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+  return [180 - utc * 15, decl];
+}
+
+function initApp() {
+  if (!(window.d3 && d3.geoOrthographic && d3.select)) {
+    document.getElementById("hudCount").textContent = "D3 library unavailable";
+    return;
+  }
+
+  const stage = document.getElementById("stage");
+  const cardLayer = document.getElementById("cardLayer");
+  const svg = d3.select("#map");
+  const g = svg.append("g").attr("class", "root");
+
+  let width = 800, height = 640, baseScale = 280;
+  let projection, path;
+  let flatZoom = d3.zoomIdentity;
+
+  function makeProjection() {
+    if (state.proj === "globe") {
+      baseScale = Math.min(width, height) * 0.43;
+      projection = d3.geoOrthographic()
+        .translate([width / 2, height / 2])
+        .scale(baseScale * state.scale)
+        .rotate(state.rotate)
+        .clipAngle(90)
+        .precision(0.35);
+    } else {
+      projection = d3.geoNaturalEarth1()
+        .fitExtent([[24, 52], [width - 24, height - 42]], { type: "Sphere" });
+    }
+    path = d3.geoPath(projection);
+  }
+
+  function isVisible(lon, lat) {
+    if (state.proj === "flat") return true;
+    const rot = projection.rotate();
+    return d3.geoDistance([lon, lat], [-rot[0], -rot[1]]) <= Math.PI / 2 - 0.02;
+  }
+
+  function projectPoint(lon, lat) {
+    const p = projection([lon, lat]);
+    if (!p) return null;
+    if (state.proj === "flat") {
+      return [flatZoom.applyX(p[0]), flatZoom.applyY(p[1])];
+    }
+    return p;
+  }
+
+  function pinRadius(c) {
+    const total = c.people.reduce((acc, p) => acc + p.skills.length, 0);
+    if (total === 0) return 6.5;
+    return Math.min(13, 6.5 + Math.sqrt(c.people.length) * 3.1);
+  }
+
+  function draw() {
+    makeProjection();
+    g.selectAll("*").remove();
+
+    const mapGroup = g.append("g").attr("class", "map-layer");
+    if (state.proj === "flat") {
+      mapGroup.attr("transform", flatZoom.toString());
+    } else {
+      const r = projection.scale();
+      mapGroup.append("circle").attr("class", "atmosphere").attr("cx", width / 2).attr("cy", height / 2).attr("r", r + 8);
+      mapGroup.append("circle").attr("class", "sphere").attr("cx", width / 2).attr("cy", height / 2).attr("r", r);
+    }
+
+    mapGroup.append("path").datum({ type: "Sphere" }).attr("class", "ocean").attr("d", path);
+    mapGroup.append("path").datum(d3.geoGraticule10()).attr("class", "graticule").attr("d", path);
+    mapGroup.append("path").datum(LAND).attr("class", "land").attr("d", path);
+
+    if (state.dayNight) {
+      const [slon, slat] = sunPos(new Date());
+      const nightCircle = d3.geoCircle().center([slon + 180, -slat]).radius(90)();
+      mapGroup.append("path").datum(nightCircle).attr("class", "night").attr("d", path);
+    }
+
+    const filtering = hasFilter();
+    const visibleCities = CITIES
+      .filter(c => isVisible(c.lon, c.lat))
+      .map(c => {
+        const pt = projectPoint(c.lon, c.lat);
+        return pt ? Object.assign({}, c, { x: pt[0], y: pt[1] }) : null;
+      })
+      .filter(Boolean);
+
+    const pinsG = g.append("g").attr("class", "pins");
+    const sel = pinsG.selectAll("g.pin")
+      .data(visibleCities, d => d.key)
+      .join("g")
+      .attr("class", d => "pin" + (filtering && !d.people.some(personMatches) ? " muted" : ""))
+      .attr("transform", d => "translate(" + d.x + "," + d.y + ")");
+
+    sel.filter(d => d.people.some(p => p.skills.length > 0))
+      .append("circle")
+      .attr("class", "pin-glow")
+      .attr("r", d => pinRadius(d) + 5);
+
+    sel.filter(d => d.city === VIEWER_CITY)
+      .append("circle")
+      .attr("class", "pin-ring")
+      .attr("r", d => pinRadius(d) + 4);
+
+    sel.append("circle")
+      .attr("class", "pin-dot")
+      .attr("r", d => pinRadius(d))
+      .attr("fill", d => {
+        const hasSkills = d.people.some(p => p.skills.length > 0);
+        if (!hasSkills) return "var(--sphere)";
+        return d.city === VIEWER_CITY ? "var(--you)" : "var(--accent)";
+      });
+
+    sel.filter(d => d.people.length > 1)
+      .append("text")
+      .attr("class", "pin-count")
+      .text(d => d.people.length);
+
+    const placedBoxes = [];
+    const sortedForLabels = visibleCities.slice().sort((a, b) =>
+      (b.city === VIEWER_CITY ? 1 : 0) - (a.city === VIEWER_CITY ? 1 : 0) || b.people.length - a.people.length
+    );
+    const labelPos = new Map();
+    for (const c of sortedForLabels) {
+      const r = pinRadius(c);
+      const w = c.city.length * 6.8 + 8;
+      const h = 14;
+      const candidates = [
+        { dx: 0, dy: -r - 7, anchor: "middle", bx: c.x - w / 2, by: c.y - r - 19 },
+        { dx: r + 6, dy: 4, anchor: "start", bx: c.x + r + 4, by: c.y - 6 },
+        { dx: -r - 6, dy: 4, anchor: "end", bx: c.x - r - 4 - w, by: c.y - 6 },
+        { dx: 0, dy: r + 15, anchor: "middle", bx: c.x - w / 2, by: c.y + r + 3 }
+      ];
+      for (const cand of candidates) {
+        const hit = placedBoxes.some(b =>
+          cand.bx < b.x + b.w && cand.bx + w > b.x && cand.by < b.y + b.h && cand.by + h > b.y
+        );
+        if (!hit) {
+          placedBoxes.push({ x: cand.bx, y: cand.by, w, h });
+          labelPos.set(c.key, cand);
+          break;
+        }
+      }
+    }
+    sel.filter(d => labelPos.has(d.key))
+      .append("text")
+      .attr("class", "pin-label")
+      .attr("x", d => labelPos.get(d.key).dx)
+      .attr("y", d => labelPos.get(d.key).dy)
+      .attr("text-anchor", d => labelPos.get(d.key).anchor)
+      .text(d => d.city);
+
+    sel.append("circle")
+      .attr("class", "pin-hit")
+      .attr("r", d => pinRadius(d) + 10)
+      .on("click", (ev, d) => {
+        ev.stopPropagation();
+        if (d.people.length === 1) {
+          state.card = { type: "person", person: d.people[0], city: d, fromCity: false };
+        } else {
+          state.card = { type: "city", city: d };
+        }
+        renderCard();
+      });
+
+    placeCard();
+  }
+
+  function scheduleDraw() {
+    if (state.drawQueued) return;
+    state.drawQueued = true;
+    requestAnimationFrame(() => {
+      state.drawQueued = false;
+      draw();
+    });
+  }
+  window.scheduleDraw = scheduleDraw;
+
+  function renderCard() {
+    if (!state.card) {
+      cardLayer.innerHTML = "";
+      return;
+    }
+    const c = state.card.city;
+    const localTime = localTimeFor(c.timeZone);
+    if (state.card.type === "person") {
+      const p = state.card.person;
+      const matchLower = (state.selectedSkill || state.query.trim()).toLowerCase();
+      const chipsHtml = p.skills.length
+        ? p.skills.map(s => {
+            const isMatch = matchLower && s.toLowerCase().includes(matchLower);
+            return '<span class="skill-chip' + (isMatch ? ' match' : '') + '">' + escapeHtml(s) + '</span>';
+          }).join("")
+        : '<span class="section-note">No confirmed skills shared</span>';
+
+      cardLayer.innerHTML =
+        '<div class="pop-card" id="activeCard">' +
+          (state.card.fromCity ? '<button type="button" class="pop-back" id="cardBack">&larr; All in ' + escapeHtml(c.city) + '</button>' : '') +
+          '<div class="pop-head">' +
+            '<div class="pop-title-wrap">' +
+              '<div class="avatar' + (p.isYou ? ' you' : '') + '">' + escapeHtml(p.initials) + '</div>' +
+              '<div>' +
+                '<h2 class="pop-name">' + escapeHtml(p.name) + (p.isYou ? ' (You)' : '') + '</h2>' +
+                '<p class="pop-role">' + escapeHtml(p.title) + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="pop-close" id="cardClose" aria-label="Close card">&times;</button>' +
+          '</div>' +
+          '<div class="pop-meta">' +
+            '<span>' + escapeHtml(p.city + ", " + p.country) + '</span>' +
+            (localTime ? '<span>Local time ' + escapeHtml(localTime) + '</span>' : '') +
+          '</div>' +
+          '<div class="skill-chips">' + chipsHtml + '</div>' +
+        '</div>';
+
+      const backBtn = document.getElementById("cardBack");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          state.card = { type: "city", city: c };
+          renderCard();
+        });
+      }
+    } else {
+      const rowsHtml = c.people.map((p, idx) =>
+        '<button type="button" class="city-row" data-pidx="' + idx + '">' +
+          '<div><strong>' + escapeHtml(p.name) + (p.isYou ? ' (You)' : '') + '</strong><span>' + escapeHtml(p.title) + '</span></div>' +
+          '<span class="cnt">' + p.skills.length + ' skills</span>' +
+        '</button>'
+      ).join("");
+
+      cardLayer.innerHTML =
+        '<div class="pop-card" id="activeCard">' +
+          '<div class="pop-head">' +
+            '<div>' +
+              '<h2 class="pop-name">' + escapeHtml(c.city) + '</h2>' +
+              '<p class="pop-role">' + escapeHtml(c.country) + (localTime ? ' · Local time ' + escapeHtml(localTime) : '') + '</p>' +
+            '</div>' +
+            '<button type="button" class="pop-close" id="cardClose" aria-label="Close card">&times;</button>' +
+          '</div>' +
+          '<div class="city-list">' + rowsHtml + '</div>' +
+        '</div>';
+
+      cardLayer.querySelectorAll(".city-row").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-pidx"));
+          state.card = { type: "person", person: c.people[idx], city: c, fromCity: true };
+          renderCard();
+        });
+      });
+    }
+
+    const closeBtn = document.getElementById("cardClose");
+    if (closeBtn) closeBtn.addEventListener("click", () => { state.card = null; renderCard(); });
+    placeCard();
+  }
+  window.renderCard = renderCard;
+
+  function placeCard() {
+    const card = document.getElementById("activeCard");
+    if (!card || !state.card) return;
+    const c = state.card.city;
+    if (!isVisible(c.lon, c.lat)) {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "block";
+    const pt = projectPoint(c.lon, c.lat);
+    if (!pt) return;
+    const cw = card.offsetWidth || 310;
+    const ch = card.offsetHeight || 180;
+    const pad = 14;
+    let left = pt[0] + 18;
+    let top = pt[1] - ch / 2;
+    if (left + cw > width - pad) left = pt[0] - cw - 18;
+    if (left < pad) left = Math.max(pad, Math.min(width - cw - pad, pt[0] - cw / 2));
+    if (top < 52) top = 52;
+    if (top + ch > height - 38) top = Math.max(52, height - ch - 38);
+    card.style.left = Math.round(left) + "px";
+    card.style.top = Math.round(top) + "px";
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    width = Math.max(320, Math.round(r.width));
+    height = Math.max(400, Math.round(r.height));
+    svg.attr("viewBox", "0 0 " + width + " " + height).attr("width", width).attr("height", height);
+    scheduleDraw();
+  }
+
+  // Drag to rotate (Globe) or pan (Flat)
+  const drag = d3.drag()
+    .on("drag", (ev) => {
+      if (state.proj === "globe") {
+        const sens = 0.28 / Math.max(0.7, state.scale);
+        state.rotate = [
+          state.rotate[0] + ev.dx * sens,
+          Math.max(-80, Math.min(80, state.rotate[1] - ev.dy * sens)),
+          0
+        ];
+        scheduleDraw();
+      } else {
+        flatZoom = d3.zoomIdentity.translate(flatZoom.x + ev.dx, flatZoom.y + ev.dy).scale(flatZoom.k);
+        scheduleDraw();
+      }
+    });
+  svg.call(drag);
+
+  // Wheel zoom only when pointer is over the map
+  svg.on("wheel", (ev) => {
+    ev.preventDefault();
+    const factor = ev.deltaY < 0 ? 1.1 : 0.91;
+    if (state.proj === "globe") {
+      state.scale = Math.max(0.75, Math.min(3.2, state.scale * factor));
+    } else {
+      const nextK = Math.max(1, Math.min(4.5, flatZoom.k * factor));
+      const mx = ev.offsetX, my = ev.offsetY;
+      const nx = mx - (mx - flatZoom.x) * (nextK / flatZoom.k);
+      const ny = my - (my - flatZoom.y) * (nextK / flatZoom.k);
+      flatZoom = d3.zoomIdentity.translate(nx, ny).scale(nextK);
+    }
+    scheduleDraw();
+  }, { passive: false });
+
+  svg.on("click", () => {
+    if (state.card) { state.card = null; renderCard(); }
+  });
+
+  function flyToStockholm() {
+    state.proj = "globe";
+    document.querySelectorAll("#projGroup button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.proj === "globe")));
+    const startRot = [state.rotate[0], state.rotate[1]];
+    const targetRot = [-18.07, -50.0];
+    const startScale = state.scale;
+    const targetScale = 0.96;
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      state.rotate = [targetRot[0], targetRot[1], 0];
+      state.scale = targetScale;
+      scheduleDraw();
+      return;
+    }
+    const t0 = performance.now();
+    const dur = 850;
+    function step(now) {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      state.rotate = [startRot[0] + (targetRot[0] - startRot[0]) * e, startRot[1] + (targetRot[1] - startRot[1]) * e, 0];
+      state.scale = startScale + (targetScale - startScale) * e;
+      scheduleDraw();
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Controls
+  document.querySelectorAll("#styleGroup button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.style = btn.dataset.style || "night";
+      document.documentElement.setAttribute("data-map-style", state.style);
+      document.querySelectorAll("#styleGroup button").forEach(b => b.setAttribute("aria-checked", String(b === btn)));
+      scheduleDraw();
+    });
+  });
+
+  document.querySelectorAll("#projGroup button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.proj = btn.dataset.proj || "globe";
+      flatZoom = d3.zoomIdentity;
+      document.querySelectorAll("#projGroup button").forEach(b => b.setAttribute("aria-checked", String(b === btn)));
+      document.getElementById("hintText").textContent = state.proj === "globe"
+        ? "Drag to rotate · Scroll to zoom · Click any pin to inspect skills"
+        : "Drag to pan · Scroll to zoom · Click any pin to inspect skills";
+      scheduleDraw();
+    });
+  });
+
+  const dnBtn = document.getElementById("dayNightBtn");
+  dnBtn.addEventListener("click", () => {
+    state.dayNight = !state.dayNight;
+    dnBtn.setAttribute("aria-pressed", String(state.dayNight));
+    dnBtn.textContent = state.dayNight ? "Day/night: on" : "Day/night: off";
+    scheduleDraw();
+  });
+
+  const qInput = document.getElementById("q");
+  const qClear = document.getElementById("qClear");
+  qInput.addEventListener("input", () => {
+    state.query = qInput.value;
+    qClear.hidden = !state.query;
+    renderChips();
+    updateHud();
+    scheduleDraw();
+  });
+  qClear.addEventListener("click", () => {
+    state.query = "";
+    qInput.value = "";
+    qClear.hidden = true;
+    renderChips();
+    updateHud();
+    scheduleDraw();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    state.selectedSkill = "";
+    state.query = "";
+    qInput.value = "";
+    qClear.hidden = true;
+    state.card = null;
+    flatZoom = d3.zoomIdentity;
+    renderChips();
+    updateHud();
+    renderCard();
+    flyToStockholm();
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", () => {
+    scheduleDraw();
+    if (state.card) renderCard();
+  });
+
+  new ResizeObserver(resize).observe(stage);
+  renderKpis();
+  renderChips();
+  updateHud();
+  resize();
+
+  // Subtle intro spin landing on Stockholm
+  state.rotate = [-65, -28, 0];
+  state.scale = 0.96;
+  flyToStockholm();
+}
+
+// Wait for SharePoint or fallback D3 to load
+(function waitForD3(tries) {
+  if (window.d3 && d3.geoOrthographic && d3.select) {
+    initApp();
+  } else if (tries > 0) {
+    setTimeout(() => waitForD3(tries - 1), 80);
+  } else {
+    document.getElementById("hudCount").textContent = "D3 library did not load";
+  }
+})(60);
+</script>
+</body>
+</html>
